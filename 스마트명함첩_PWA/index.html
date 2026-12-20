@@ -1,0 +1,2354 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#1e3a8a" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="스마트 명함첩" />
+<link rel="manifest" href="./manifest.json" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+<title>스마트 명함첩 v2 (호환성 강화)</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --alt: #f8fafc;
+    --text: #0f172a;
+    --muted: #475569;
+    --subtle: #64748b;
+    --border: #cbd5e1;
+    --line: #e2e8f0;
+    --primary: #1e40af;
+    --primary-bg: #eff6ff;
+    --naver: #03c75a;
+    --call: #2563eb;
+    --sms: #7c3aed;
+    --danger: #dc2626;
+    --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: #f1f5f9; color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    font-size: 15px; line-height: 1.5;
+  }
+  .hdr {
+    background: #1e3a8a; color: #ffffff;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 14px;
+  }
+  .btn-install {
+    background: #03c75a; color: #ffffff; border: none; border-radius: 999px;
+    padding: 6px 12px; font-size: 12px; font-weight: 800; font-family: inherit;
+    cursor: pointer; white-space: nowrap; display: none;
+  }
+  .btn-install.show { display: inline-flex; align-items: center; gap: 4px; }
+  .hdr-in {
+    max-width: 900px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .hdr-title { font-size: 17px; font-weight: 800; color: #ffffff; }
+  .hdr-sub { font-size: 12px; color: #dbeafe; margin-top: 2px; }
+  .pill {
+    background: #065f46; color: #ecfdf5; border: 1px solid #34d399;
+    padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .tabs { background: #ffffff; border-bottom: 1px solid #e2e8f0; }
+  .tabs-in {
+    max-width: 900px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+  }
+  .tab-btn {
+    border: none; background: transparent; color: #475569;
+    padding: 12px 4px; font-size: 13px; font-weight: 700; font-family: inherit;
+    cursor: pointer; border-bottom: 3px solid transparent;
+  }
+  .tab-btn.active { color: #1e40af; border-bottom-color: #1e40af; background: #eff6ff; }
+  .main { max-width: 900px; margin: 0 auto; padding: 14px 12px calc(32px + env(safe-area-inset-bottom, 0px)); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .box {
+    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px;
+    padding: 16px; margin-bottom: 12px;
+  }
+  .box-h { margin: 0 0 6px; font-size: 16px; font-weight: 800; color: #0f172a; }
+  .box-p { margin: 0 0 12px; font-size: 13px; color: #475569; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stat { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 4px; text-align: center; }
+  .stat-n { font-size: 18px; font-weight: 800; color: #1e40af; }
+  .stat-l { font-size: 11px; color: #64748b; font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .row-between { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+  .btn {
+    border: 1px solid transparent; border-radius: 10px; padding: 9px 13px;
+    font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    text-decoration: none; min-height: 38px; line-height: 1.2; white-space: nowrap;
+  }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: #1e40af; color: #ffffff; }
+  .btn-naver { background: #03c75a; color: #ffffff; }
+  .btn-call { background: #2563eb; color: #ffffff; }
+  .btn-sms { background: #7c3aed; color: #ffffff; }
+  .btn-soft { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+  .btn-outline { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+  .btn-danger { background: #dc2626; color: #ffffff; }
+  .btn-danger-soft { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+  .btn-sm { padding: 6px 10px; font-size: 12px; min-height: 34px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    border: 1px solid #cbd5e1; background: #ffffff; color: #475569;
+    padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .chip.active { background: #1e40af; color: #ffffff; border-color: #1e40af; }
+  input[type="text"], input[type="tel"], input[type="email"], input[type="url"], input[type="search"], input[type="password"], select, textarea {
+    width: 100%; border: 1px solid #cbd5e1; border-radius: 10px; padding: 9px 11px;
+    font-size: 14px; font-family: inherit; color: #0f172a; background: #ffffff;
+  }
+  .ai-box {
+    background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px;
+    padding: 10px 12px; margin-bottom: 10px;
+  }
+  .ai-box summary {
+    cursor: pointer; list-style: none; display: flex; align-items: center;
+    justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 800; color: #0f172a;
+  }
+  .ai-box summary::-webkit-details-marker { display: none; }
+  .ai-badge {
+    font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+    background: #e2e8f0; color: #334155; white-space: nowrap;
+  }
+  .ai-badge.on { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+  .ai-body { margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #475569; }
+  textarea { min-height: 88px; resize: vertical; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .full { grid-column: 1 / -1; }
+  label.fl { display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 4px; }
+  .hidden-file { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+  .card {
+    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px;
+    padding: 14px; margin-bottom: 10px; cursor: pointer;
+  }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .card-co { font-size: 12px; font-weight: 700; color: #1e40af; }
+  .card-name { font-size: 18px; font-weight: 800; color: #0f172a; margin-right: 6px; }
+  .card-role { font-size: 13px; color: #475569; font-weight: 600; }
+  .badge { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px; background: #e2e8f0; color: #334155; }
+  .badge.qr { background: #dbeafe; color: #1e40af; }
+  .badge.ocr { background: #dcfce7; color: #166534; }
+  .badge.manual { background: #f3e8ff; color: #6b21a8; }
+  .star {
+    border: none; background: #f8fafc; width: 36px; height: 36px; border-radius: 999px;
+    font-size: 19px; color: #cbd5e1; cursor: pointer; flex-shrink: 0;
+  }
+  .star.on { color: #f59e0b; background: #fef3c7; }
+  .card-info { font-size: 13px; color: #475569; margin-top: 6px; line-height: 1.5; word-break: break-word; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; background: #f1f5f9; color: #334155; padding: 2px 7px; border-radius: 999px; margin: 6px 4px 0 0; }
+  .qacts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #f1f5f9; }
+  .qacts .btn { width: 100%; padding: 8px 4px; font-size: 12px; }
+  .empty {
+    background: #ffffff; border: 2px dashed #cbd5e1; border-radius: 14px;
+    padding: 28px 16px; text-align: center;
+  }
+  .media-box {
+    background: #0f172a; color: #cbd5e1; border-radius: 12px;
+    min-height: 180px; display: flex; align-items: center; justify-content: center;
+    padding: 12px; margin-bottom: 10px; text-align: center; overflow: hidden;
+  }
+  .media-box video, .media-box canvas { max-width: 100%; max-height: 300px; height: auto; border-radius: 8px; }
+  .preview {
+    background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px;
+    padding: 12px; margin-top: 10px; font-size: 13px;
+  }
+  .note {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
+    padding: 8px 10px; margin-top: 8px; font-size: 12px; color: #475569; word-break: break-word;
+  }
+  .note.err { background: #fef2f2; border-color: #fecaca; color: #b91c1c; font-weight: 700; }
+  .note.ok { background: #f0fdf4; border-color: #bbf7d0; color: #166534; font-weight: 700; }
+  .pbar-wrap { display: none; margin-top: 8px; }
+  .pbar-wrap.show { display: block; }
+  .pbar-track { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .pbar-fill { height: 100%; width: 0%; background: #03c75a; }
+  .modal-bg {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(15, 23, 42, 0.58); z-index: 100;
+    display: none; align-items: center; justify-content: center; padding: 12px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: #ffffff; border-radius: 16px; width: 100%; max-width: 520px;
+    max-height: 90%; overflow-y: auto; padding: 16px;
+  }
+  .modal-h { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 12px; }
+  .qr-wrap { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; text-align: center; }
+  .qr-wrap svg { width: 180px; height: 180px; max-width: 100%; }
+  .toast {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    background: #0f172a; color: #ffffff; padding: 9px 16px; border-radius: 999px;
+    font-size: 13px; font-weight: 700; display: none; z-index: 200; max-width: 92%; text-align: center;
+  }
+  .toast.show { display: block; }
+  .hdr-acts { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .btn-hdr {
+    background: rgba(255,255,255,0.16); color: #ffffff; border: 1px solid rgba(255,255,255,0.32);
+    border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 700;
+    font-family: inherit; cursor: pointer; white-space: nowrap;
+  }
+  .inapp-banner {
+    display: none; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e;
+    border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; font-size: 13px;
+  }
+  .inapp-banner.show { display: block; }
+  @media (max-width: 600px) {
+    .grid2 { grid-template-columns: 1fr; }
+    .pill { display: none; }
+    .tab-btn { font-size: 12px; padding: 11px 2px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-in">
+    <div>
+      <div class="hdr-title">스마트 명함첩 v2 (호환성 강화)</div>
+      <div class="hdr-sub">갤럭시 &amp; PC · QR 스캔 · 명함 OCR · 네이버 길찾기</div>
+    </div>
+    <div class="hdr-acts">
+      <button type="button" class="btn-install" id="btnPwaInstall">📲 앱 설치</button>
+      <button type="button" class="btn-hdr" id="btnShareApp">🔗 공유</button>
+      <span class="pill" id="storageStatus">● 정상 준비됨</span>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="메뉴">
+  <div class="tabs-in">
+    <button type="button" class="tab-btn active" data-tab="wallet" id="tabBtn-wallet">📇 명함첩</button>
+    <button type="button" class="tab-btn" data-tab="qr" id="tabBtn-qr">📷 QR 스캔</button>
+    <button type="button" class="tab-btn" data-tab="ocr" id="tabBtn-ocr">🪪 명함 촬영</button>
+    <button type="button" class="tab-btn" data-tab="manual" id="tabBtn-manual">✍️ 직접 입력</button>
+  </div>
+</nav>
+
+<main class="main" id="appMain">
+  <!-- In-app browser escape banner (KakaoTalk / Naver / etc.) -->
+  <div class="inapp-banner" id="inAppBanner">
+    <div style="font-weight:800; margin-bottom:4px;">💬 카톡/앱 내 브라우저로 열렸습니다</div>
+    <div style="margin-bottom:8px;">카메라 촬영·앱 설치가 원활하려면 <strong>크롬</strong> 또는 <strong>삼성 인터넷 / Safari</strong>로 열어주세요.</div>
+    <div class="row">
+      <a class="btn btn-primary btn-sm" id="btnOpenExternalChrome" href="#" style="display:none;">🌐 크롬으로 바로 열기</a>
+      <button type="button" class="btn btn-outline btn-sm" id="btnCopyAppUrlBanner">📋 주소 복사</button>
+      <button type="button" class="btn btn-outline btn-sm" id="btnDismissInApp">닫기</button>
+    </div>
+  </div>
+  <!-- TAB 1: 명함첩 -->
+  <section class="panel active" id="panel-wallet">
+    <div class="box">
+      <div class="stats">
+        <div class="stat"><div class="stat-n" id="statTotal">0</div><div class="stat-l">전체</div></div>
+        <div class="stat"><div class="stat-n" id="statFav">0</div><div class="stat-l">즐겨찾기</div></div>
+        <div class="stat"><div class="stat-n" id="statQR">0</div><div class="stat-l">QR</div></div>
+        <div class="stat"><div class="stat-n" id="statOCR">0</div><div class="stat-l">OCR</div></div>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <input type="search" id="searchInput" placeholder="🔍 이름, 회사, 전화번호, 주소, 태그 검색" style="flex:1; min-width:180px;" />
+        <button type="button" class="btn btn-primary btn-sm" id="btnGoAdd">+ 새 명함</button>
+      </div>
+      <div class="row-between">
+        <div class="chips">
+          <button type="button" class="chip active" data-filter="all">전체</button>
+          <button type="button" class="chip" data-filter="favorite">⭐ 즐겨찾기</button>
+          <button type="button" class="chip" data-filter="qr">QR</button>
+          <button type="button" class="chip" data-filter="ocr">OCR</button>
+        </div>
+        <div class="row">
+          <button type="button" class="btn btn-soft btn-sm" id="btnExportAllVcf">📱 전체 연락처(.vcf)</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnExportJson">JSON 백업</button>
+          <label class="btn btn-outline btn-sm" for="importJsonInput" style="cursor:pointer;">JSON 복원</label>
+          <input type="file" id="importJsonInput" accept="application/json,.json" class="hidden-file" />
+          <button type="button" class="btn btn-outline btn-sm" id="btnExportCsv">CSV</button>
+          <button type="button" class="btn btn-soft btn-sm" id="btnDedupeCards">중복 정리</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="cardListContainer">
+      <div class="empty">
+        <div style="font-size:38px; margin-bottom:8px;">📇</div>
+        <div style="font-size:16px; font-weight:800; margin-bottom:6px;">아직 저장된 명함이 없습니다</div>
+        <div style="font-size:13px; color:#475569; margin-bottom:14px;">아래 예시 버튼으로 전화 걸기·네이버 길찾기·중복 방지를 바로 테스트하거나<br />상단 탭에서 QR 스캔 / 명함 촬영 / 직접 입력을 사용해 보세요.</div>
+        <div class="row" style="justify-content:center;">
+          <button type="button" class="btn btn-naver" id="btnLoadSampleToWallet">🧪 예시 명함 불러오기 (제일타카 김충호)</button>
+          <button type="button" class="btn btn-primary" id="btnEmptyGoManual">✍️ 직접 입력</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: QR 스캔 -->
+  <section class="panel" id="panel-qr">
+    <div class="box">
+      <h2 class="box-h">📷 QR 코드 스캐너</h2>
+      <p class="box-p">후면 카메라 실시간 스캔(BarcodeDetector / jsQR 지연 로드) 또는 사진 업로드로 vCard 2.1/3.0/4.0, MECARD, URL을 해석합니다.</p>
+      <div class="media-box">
+        <video id="qrVideo" playsinline muted style="display:none;"></video>
+        <div id="qrPh">📲 카메라를 켜거나 QR 사진을 선택하세요.</div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn btn-primary" id="btnStartQrCam">📷 실시간 스캔</button>
+        <button type="button" class="btn btn-outline" id="btnStopQrCam" style="display:none;">⏹ 중지</button>
+        <label class="btn btn-naver" for="qrCameraInput" style="cursor:pointer;">📸 QR 촬영</label>
+        <input type="file" id="qrCameraInput" accept="image/*" capture="environment" class="hidden-file" />
+        <label class="btn btn-soft" for="qrFileInput" style="cursor:pointer;">🖼 앨범 선택</label>
+        <input type="file" id="qrFileInput" accept="image/*" class="hidden-file" />
+        <button type="button" class="btn btn-outline" id="btnSampleQr">예시 vCard</button>
+      </div>
+      <div class="note" id="qrStatusText">대기 중</div>
+    </div>
+    <div class="box">
+      <h3 class="box-h">📝 QR 텍스트 직접 해석</h3>
+      <textarea id="qrManualText" placeholder="BEGIN:VCARD ... 또는 MECARD:N:김충호;TEL:01073040439;;"></textarea>
+      <div class="row" style="margin-top:8px;">
+        <button type="button" class="btn btn-primary btn-sm" id="btnParseQrText">해석하기</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnClearQr">지우기</button>
+      </div>
+      <div id="qrResultContainer"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: 명함 촬영 (OCR) -->
+  <section class="panel" id="panel-ocr">
+    <div class="box">
+      <h2 class="box-h">🪪 실물 명함 촬영 &amp; AI 정밀 인식</h2>
+      <p class="box-p">Gemini AI(무료 키 1회 설정)로 명함을 98%+ 정확도로 바로 분류하거나, 키 없이 고화질 내장 OCR(tessdata_best)로 추출합니다.</p>
+      <details class="ai-box" id="aiSettingsBox">
+        <summary>
+          <span>⚙️ OCR 엔진 설정 (AI 키 입력 시 정확도 대폭 향상)</span>
+          <span class="ai-badge" id="aiModeBadge">🔍 기본 내장 OCR</span>
+        </summary>
+        <div class="ai-body">
+          <div id="serverAccessWrap" style="display:none; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:10px; margin-bottom:10px;">
+            <div style="font-weight:800; color:#1e40af; margin-bottom:6px;" id="serverAiTitle">✨ 공용 AI 정밀 인식이 연결되어 있습니다 (별도 API 키 입력 불필요)</div>
+            <div id="accessCodeRow" class="row" style="display:none; margin-top:6px;">
+              <input type="password" id="accessCodeInput" placeholder="관리자 제공 이용 코드 입력" autocomplete="off" style="flex:1; min-width:150px;" />
+              <button type="button" class="btn btn-primary btn-sm" id="btnSaveAccessCode">코드 저장</button>
+            </div>
+          </div>
+          <div style="margin-bottom:8px; line-height:1.55;">
+            <strong style="color:#0f172a;">✨ 추천: Google Gemini 무료 API 키</strong>를 한 번만 저장하면 배경·기울기·특수 글꼴 명함도 정확하게 읽고 항목별 자동 분류합니다. (키는 이 기기에만 저장)
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color:#1e40af; font-weight:700; margin-left:4px;">🔑 무료 키 발급 →</a>
+          </div>
+          <div class="row" style="margin-bottom:8px;">
+            <input type="password" id="geminiKeyInput" placeholder="AIza... (Gemini API 키 붙여넣기)" autocomplete="off" style="flex:1; min-width:160px;" />
+            <button type="button" class="btn btn-primary btn-sm" id="btnSaveGeminiKey">저장</button>
+            <button type="button" class="btn btn-soft btn-sm" id="btnTestGeminiKey">🧪 연결 테스트</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnClearGeminiKey">삭제</button>
+          </div>
+          <div id="aiTestStatus" class="note" style="display:none; margin:0 0 8px;"></div>
+          <div class="row" style="gap:10px;">
+            <div style="flex:1; min-width:160px;">
+              <label class="fl" for="geminiModelSelect">AI 모델 (실패 시 자동 대체)</label>
+              <select id="geminiModelSelect">
+                <option value="gemini-2.5-flash">gemini-2.5-flash (추천 · 정밀)</option>
+                <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (초고속)</option>
+                <option value="gemini-2.0-flash">gemini-2.0-flash (호환)</option>
+                <option value="gemini-2.0-flash-lite">gemini-2.0-flash-lite (경량)</option>
+                <option value="gemini-1.5-flash">gemini-1.5-flash (구버전 호환)</option>
+              </select>
+            </div>
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#334155; cursor:pointer; padding-top:16px;">
+              <input type="checkbox" id="chkBestTess" checked />
+              기본 OCR 고정밀 한글 모델(tessdata_best)
+            </label>
+          </div>
+        </div>
+      </details>
+      <div class="media-box" style="background:#f8fafc; color:#475569; border:1px dashed #cbd5e1;">
+        <video id="ocrVideo" playsinline muted style="display:none;"></video>
+        <canvas id="ocrCanvas" style="display:none;"></canvas>
+        <div id="ocrPh">🪪 [카메라 촬영] 또는 [앨범 선택]으로 명함을 불러오거나 [예시 명함 테스트]를 눌러보세요.</div>
+      </div>
+      <div class="row">
+        <label class="btn btn-primary" for="ocrCameraInput" style="cursor:pointer;">📸 카메라 촬영</label>
+        <input type="file" id="ocrCameraInput" accept="image/*" capture="environment" class="hidden-file" />
+        <label class="btn btn-soft" for="ocrFileInput" style="cursor:pointer;">🖼 앨범 선택</label>
+        <input type="file" id="ocrFileInput" accept="image/*" class="hidden-file" />
+        <button type="button" class="btn btn-outline" id="btnStartOcrCam">🎥 라이브 카메라</button>
+        <button type="button" class="btn btn-naver" id="btnSnapOcrCam" style="display:none;">📷 촬영하기</button>
+        <button type="button" class="btn btn-outline" id="btnStopOcrCam" style="display:none;">⏹ 닫기</button>
+        <button type="button" class="btn btn-outline" id="btnRotateOcr" disabled>↻ 90° 회전</button>
+        <button type="button" class="btn btn-outline" id="btnEnhanceOcr" disabled>◐ 선명 보정</button>
+        <button type="button" class="btn btn-naver" id="btnRunOcr" disabled>✨ OCR 추출</button>
+        <button type="button" class="btn btn-outline" id="btnRunLocalOcr" disabled style="display:none;">🔍 기본 OCR</button>
+        <button type="button" class="btn btn-soft" id="btnSampleOcr">🧪 예시 명함 테스트</button>
+      </div>
+      <div class="pbar-wrap" id="ocrProgressWrap">
+        <div class="pbar-track"><div class="pbar-fill" id="ocrProgressFill"></div></div>
+        <div style="font-size:12px; color:#475569; margin-top:4px;" id="ocrProgressText">준비 중...</div>
+      </div>
+      <div class="note" id="ocrStatusText">오프라인 환경에서도 아래 텍스트 입력으로 자동 분류가 가능합니다.</div>
+    </div>
+    <div class="box">
+      <h3 class="box-h">📄 인식 텍스트 &amp; 자동 분류</h3>
+      <textarea id="ocrTextArea" placeholder="OCR 결과가 여기에 표시됩니다. 수정 후 [자동 분류]를 눌러주세요."></textarea>
+      <div class="row" style="margin-top:8px;">
+        <button type="button" class="btn btn-primary btn-sm" id="btnParseOcrText">자동 분류</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnClearOcr">지우기</button>
+      </div>
+      <div id="ocrParsedPreview"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: 직접 입력 -->
+  <section class="panel" id="panel-manual">
+    <div class="box">
+      <h2 class="box-h">⚡ 텍스트 붙여넣기 자동 분류</h2>
+      <textarea id="manualPasteBox" placeholder="예: 제일타카(주) / 경영관리팀 / 과장 김 충 호 / mobile.01073040439 / 본사. 경기도 광주시 직동로 18"></textarea>
+      <div class="row" style="margin-top:8px;">
+        <button type="button" class="btn btn-primary btn-sm" id="btnManualAutoParse">자동 분류 채우기</button>
+        <button type="button" class="btn btn-soft btn-sm" id="btnManualSample">예시 입력</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnManualPasteClear">지우기</button>
+      </div>
+    </div>
+    <div class="box">
+      <h2 class="box-h" id="manualFormHeading">✍️ 명함 정보 입력</h2>
+      <form id="manualForm" novalidate>
+        <input type="hidden" id="editCardId" value="" />
+        <input type="hidden" id="editCardSource" value="manual" />
+        <div class="grid2">
+          <div><label class="fl" for="fName">성명 *</label><input type="text" id="fName" placeholder="김충호" required /></div>
+          <div><label class="fl" for="fCompany">회사명</label><input type="text" id="fCompany" placeholder="제일타카(주)" /></div>
+          <div><label class="fl" for="fDept">부서</label><input type="text" id="fDept" placeholder="경영관리팀" /></div>
+          <div><label class="fl" for="fTitle">직급</label><input type="text" id="fTitle" placeholder="과장" /></div>
+          <div><label class="fl" for="fMobile">휴대전화</label><input type="tel" id="fMobile" placeholder="010-7304-0439" /></div>
+          <div><label class="fl" for="fTel">대표전화</label><input type="tel" id="fTel" placeholder="031-798-7740" /></div>
+          <div><label class="fl" for="fDir">직통전화</label><input type="tel" id="fDir" placeholder="031-799-6938" /></div>
+          <div><label class="fl" for="fFax">팩스</label><input type="tel" id="fFax" placeholder="031-798-7747" /></div>
+          <div><label class="fl" for="fEmail">이메일</label><input type="email" id="fEmail" placeholder="kch1011@jitool.com" /></div>
+          <div><label class="fl" for="fWebsite">웹사이트</label><input type="url" id="fWebsite" placeholder="www.jitool.com" /></div>
+          <div class="full"><label class="fl" for="fAddress">주소</label><input type="text" id="fAddress" placeholder="본사. 경기도 광주시 직동로 18" /></div>
+          <div class="full"><label class="fl" for="fTags">태그 (쉼표 구분)</label><input type="text" id="fTags" placeholder="거래처, 제조" /></div>
+          <div class="full"><label class="fl" for="fMemo">메모</label><textarea id="fMemo" placeholder="메모"></textarea></div>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <button type="submit" class="btn btn-primary" id="btnSaveManual">💾 명함첩에 저장</button>
+          <button type="button" class="btn btn-outline" id="btnCancelEdit" style="display:none;">취소</button>
+          <button type="button" class="btn btn-outline" id="btnResetForm">초기화</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</main>
+
+<!-- Detail Modal -->
+<div class="modal-bg" id="detailModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-h">
+      <strong style="font-size:16px;">명함 상세 정보</strong>
+      <button type="button" class="btn btn-outline btn-sm" id="btnCloseDetail">닫기</button>
+    </div>
+    <div id="detailModalBody"></div>
+  </div>
+</div>
+
+<!-- Confirm Delete Modal -->
+<div class="modal-bg" id="confirmModal" role="dialog" aria-modal="true">
+  <div class="modal" style="max-width:360px;">
+    <div class="modal-h"><strong id="confirmTitle">삭제 확인</strong></div>
+    <p id="confirmMsg" style="font-size:14px; color:#334155; margin:0 0 14px;"></p>
+    <div class="row" style="justify-content:flex-end;">
+      <button type="button" class="btn btn-outline btn-sm" id="btnCancelConfirm">취소</button>
+      <button type="button" class="btn btn-danger btn-sm" id="btnDoConfirm">삭제</button>
+    </div>
+  </div>
+</div>
+
+<!-- App Share & Install QR Modal -->
+<div class="modal-bg" id="shareAppModal" role="dialog" aria-modal="true">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-h">
+      <strong style="font-size:16px;">🔗 스마트 명함첩 공유 · 설치</strong>
+      <button type="button" class="btn btn-outline btn-sm" id="btnCloseShareApp">닫기</button>
+    </div>
+    <div id="shareAppBody"></div>
+  </div>
+</div>
+
+<!-- PWA Install Guide Modal -->
+<div class="modal-bg" id="installModal" role="dialog" aria-modal="true">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-h">
+      <strong style="font-size:16px;">📲 핸드폰 홈 화면에 앱 설치</strong>
+      <button type="button" class="btn btn-outline btn-sm" id="btnCloseInstall">닫기</button>
+    </div>
+    <div id="installGuideBody" style="font-size:14px; color:#334155; line-height:1.65;"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'smart_bizcard_wallet_v2';
+  var GEMINI_KEY_STORAGE = 'smart_bizcard_gemini_key_v2';
+  var GEMINI_MODEL_STORAGE = 'smart_bizcard_gemini_model_v2';
+  var TESS_BEST_STORAGE = 'smart_bizcard_tess_best_v2';
+  var ACCESS_CODE_STORAGE = 'smart_bizcard_access_code_v2';
+  var SERVER_OCR_ENDPOINT = '/.netlify/functions/ocr';
+  var SAMPLE_TEXT = [
+    '제일타카(주)', '경영관리팀 / 과장', '김 충 호',
+    '본사. 경기도 광주시 직동로 18',
+    'Tel. 031-798-7740', 'Fax. 031-798-7747', 'Dir. 031-799-6938',
+    'mobile.01073040439', 'E-mail. kch1011@jitool.com', 'www.jitool.com'
+  ].join('\n');
+  var SAMPLE_VCARD = [
+    'BEGIN:VCARD', 'VERSION:3.0', 'FN:김충호', 'N:김;충호;;;',
+    'ORG:제일타카(주);경영관리팀', 'TITLE:과장',
+    'TEL;TYPE=CELL:010-7304-0439', 'TEL;TYPE=WORK,VOICE:031-798-7740',
+    'TEL;TYPE=WORK,FAX:031-798-7747', 'EMAIL;TYPE=WORK:kch1011@jitool.com',
+    'URL:https://www.jitool.com', 'ADR;TYPE=WORK:;;경기도 광주시 직동로 18;;;;', 'END:VCARD'
+  ].join('\r\n');
+
+  var state = {
+    cards: [], filter: 'all', search: '', activeTab: 'wallet',
+    ocrImage: null, ocrObjectUrl: '', ocrRotation: 0, ocrEnhanced: false, ocrBusy: false,
+    ocrStream: null, ocrCamToken: 0,
+    serverAiReady: false, serverNeedsCode: false,
+    qrStream: null, qrRaf: null, qrScanning: false, qrCamToken: 0,
+    pendingConfirm: null
+  };
+
+  // Safe storage (never crashes in strict sandboxed iframes)
+  var memoryStore = {};
+  var storageOk = false;
+  function probeStorage() {
+    try {
+      var s = window.localStorage;
+      if (!s) return false;
+      s.setItem('__p__', '1'); s.removeItem('__p__');
+      return true;
+    } catch (e) { return false; }
+  }
+  function safeStorageGet(k) {
+    try {
+      var s = window.localStorage;
+      if (s) {
+        var v = s.getItem(k);
+        if (v !== null && v !== undefined) return v;
+      }
+    } catch (e) {}
+    return Object.prototype.hasOwnProperty.call(memoryStore, k) ? memoryStore[k] : null;
+  }
+  function safeStorageSet(k, v) {
+    var str = String(v);
+    memoryStore[k] = str;
+    try {
+      var s = window.localStorage;
+      if (s) { s.setItem(k, str); storageOk = true; return true; }
+    } catch (e) { storageOk = false; }
+    return false;
+  }
+  function safeStorageRemove(k) {
+    delete memoryStore[k];
+    try { var s = window.localStorage; if (s) s.removeItem(k); } catch (e) {}
+  }
+  function safeGetMediaDevices() {
+    try {
+      if (typeof navigator !== 'undefined' && navigator && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+        return navigator.mediaDevices;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function digitsOnly(s) { return String(s || '').replace(/\D/g, ''); }
+  function cleanAddr(a) {
+    return String(a || '').replace(/[\(\[]\s*\d{5}\s*[\)\]]/g, ' ')
+      .replace(/^(본사|지사|공장|영업소|연구소|사무소|주소|Address|Addr|ADD)\s*[\.:：\-]\s*/i, '')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function naverUrl(a) { var c = cleanAddr(a); return c ? 'https://map.naver.com/p/search/' + encodeURIComponent(c) : ''; }
+  function naverAppUrl(a) { var c = cleanAddr(a); return c ? 'nmap://search?query=' + encodeURIComponent(c) + '&appname=cardv2' : ''; }
+  function kakaoMapUrl(a) { var c = cleanAddr(a); return c ? 'https://map.kakao.com/link/search/' + encodeURIComponent(c) : ''; }
+  function normUrl(u) { u = String(u || '').trim(); if (!u) return ''; return /^https?:\/\//i.test(u) ? u : 'https://' + u; }
+  function formatCardShareText(c) {
+    var out = [];
+    if (c.company) out.push(c.company);
+    var head = [c.name, [c.department, c.title].filter(Boolean).join(' ')].filter(Boolean).join(' / ');
+    if (head) out.push(head);
+    if (c.mobile) out.push('휴대폰: ' + c.mobile);
+    if (c.tel) out.push('대표전화: ' + c.tel);
+    if (c.dir) out.push('직통전화: ' + c.dir);
+    if (c.fax) out.push('팩스: ' + c.fax);
+    if (c.email) out.push('이메일: ' + c.email);
+    if (c.website) out.push('웹사이트: ' + c.website);
+    if (c.address) out.push('주소: ' + cleanAddr(c.address));
+    return out.join('\n');
+  }
+  function shareCardInfo(c) {
+    var txt = formatCardShareText(c);
+    if (!txt) return;
+    if (navigator.share) {
+      navigator.share({ title: (c.name || '명함') + (c.company ? ' - ' + c.company : ''), text: txt }).catch(function () {});
+    } else {
+      copyText(txt, '명함 정보가 복사되었습니다. 카톡·문자에 붙여넣기 하세요.');
+    }
+  }
+  function exportAllVcf() {
+    if (!state.cards.length) { showToast('저장된 명함이 없습니다.'); return; }
+    var all = state.cards.map(buildVCard).join('\r\n');
+    downloadBlob(all, 'smart-cards-all.vcf', 'text/vcard;charset=utf-8');
+    showToast('전체 ' + state.cards.length + '건 연락처(.vcf) 저장 완료');
+  }
+  function openShareAppModal() {
+    var body = document.getElementById('shareAppBody');
+    var loc = window.location || {};
+    var isWeb = loc.protocol === 'https:' || loc.protocol === 'http:';
+    var url = isWeb ? (loc.origin + loc.pathname) : '';
+    var qrHtml = '';
+    if (url) {
+      try { qrHtml = '<div class="qr-wrap" style="margin-bottom:10px;">' + generateQrSvg(url) + '<div style="font-size:11px;color:#64748b;margin-top:4px;">상대방 휴대폰 카메라로 비추면 바로 열립니다</div></div>'; } catch (e) {}
+    }
+    var content = isWeb
+      ? qrHtml +
+        '<div style="font-size:12px;color:#475569;word-break:break-all;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;margin-bottom:10px;">' + esc(url) + '</div>' +
+        '<div class="row" style="margin-bottom:10px;">' +
+        '<button type="button" class="btn btn-naver btn-sm" id="btnNativeShareApp">📤 카톡/문자로 공유</button>' +
+        '<button type="button" class="btn btn-outline btn-sm" id="btnCopyShareAppUrl">📋 링크 복사</button>' +
+        '</div>' +
+        '<div class="note" style="margin-top:0;"><strong>받는 분 설치 방법:</strong> 링크를 크롬·삼성 인터넷(아이폰은 Safari)으로 열어 상단 <strong>[📲 앱 설치]</strong> 또는 <strong>홈 화면에 추가</strong>를 누르세요.</div>'
+      : '<p style="font-size:13px;color:#334155;margin-top:0;">현재 <strong>로컬 파일</strong>로 실행 중입니다. 다른 사람과 공유하려면 <strong>스마트명함첩_PWA</strong> 폴더를 Netlify 등에 올려 생성된 <code>https://...</code> 주소를 전달해 주세요.</p>';
+    body.innerHTML = content;
+    var ns = document.getElementById('btnNativeShareApp');
+    if (ns) ns.addEventListener('click', function () {
+      if (navigator.share) {
+        navigator.share({ title: '스마트 명함첩', text: 'QR 스캔·명함 촬영·길찾기까지 한 번에 되는 스마트 명함첩입니다. 링크를 열어 홈 화면에 설치해 보세요!', url: url }).catch(function () {});
+      } else {
+        copyText(url, '앱 주소가 복사되었습니다. 카톡에 붙여넣어 공유하세요.');
+      }
+    });
+    var cp = document.getElementById('btnCopyShareAppUrl');
+    if (cp) cp.addEventListener('click', function () { copyText(url, '앱 주소가 복사되었습니다.'); });
+    document.getElementById('shareAppModal').classList.add('show');
+  }
+  function setupInAppBanner() {
+    var ua = (navigator.userAgent || '').toLowerCase();
+    var isInApp = /kakaotalk|naver\(|line\/|instagram|fban|fbav/.test(ua);
+    var isWeb = window.location && (window.location.protocol === 'https:' || window.location.protocol === 'http:');
+    if (!isInApp || !isWeb) return;
+    var banner = document.getElementById('inAppBanner');
+    if (!banner) return;
+    banner.classList.add('show');
+    if (/android/.test(ua)) {
+      var extBtn = document.getElementById('btnOpenExternalChrome');
+      if (extBtn) {
+        var cleanHref = window.location.href.replace(/^https?:\/\//i, '');
+        var scheme = window.location.protocol === 'http:' ? 'http' : 'https';
+        extBtn.href = 'intent://' + cleanHref + '#Intent;scheme=' + scheme + ';package=com.android.chrome;end';
+        extBtn.style.display = 'inline-flex';
+      }
+    }
+  }
+
+  var toastT = null;
+  function showToast(msg) {
+    var el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg; el.classList.add('show');
+    if (toastT) clearTimeout(toastT);
+    toastT = setTimeout(function () { el.classList.remove('show'); }, 2400);
+  }
+  function copyText(txt, msg) {
+    if (!txt) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { showToast(msg || '복사 완료'); }).catch(function () { fbCopy(txt, msg); });
+    } else fbCopy(txt, msg);
+  }
+  function fbCopy(txt, msg) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      showToast(msg || '복사 완료');
+    } catch (e) { showToast('복사 실패'); }
+  }
+
+  // Phone formatter
+  function formatPhoneDisplay(input) {
+    if (!input) return '';
+    var d = digitsOnly(input);
+    if (!d) return '';
+    if (d.indexOf('82') === 0 && d.length >= 10 && d.length <= 13) {
+      d = d.slice(2); if (d.charAt(0) !== '0') d = '0' + d;
+    }
+    if (/^050\d/.test(d)) {
+      if (d.length === 12) return d.slice(0, 4) + '-' + d.slice(4, 8) + '-' + d.slice(8);
+      if (d.length === 11) return d.slice(0, 4) + '-' + d.slice(4, 7) + '-' + d.slice(7);
+    }
+    if (/^01[016789]/.test(d)) {
+      if (d.length === 11) return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+      if (d.length === 10) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
+    }
+    if (d.indexOf('02') === 0) {
+      if (d.length === 10) return d.slice(0, 2) + '-' + d.slice(2, 6) + '-' + d.slice(6);
+      if (d.length === 9) return d.slice(0, 2) + '-' + d.slice(2, 5) + '-' + d.slice(5);
+    }
+    if (/^0[3-8]\d/.test(d)) {
+      if (d.length === 11) return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+      if (d.length === 10) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
+    }
+    if (/^1[568]\d{6}$/.test(d)) return d.slice(0, 4) + '-' + d.slice(4);
+    return String(input).trim();
+  }
+
+  function classifyPhone(lbl) {
+    var l = String(lbl || '').toLowerCase();
+    if (/^(mobile|mob|m|hp|h\.p|c\.p|cell|휴대|핸드폰|모바일)/.test(l)) return 'mobile';
+    if (/^(fax|f|팩스)/.test(l)) return 'fax';
+    if (/^(dir|direct|d|직통|내선)/.test(l)) return 'dir';
+    if (/^(tel|t|phone|전화|대표)/.test(l)) return 'tel';
+    return '';
+  }
+
+  function parseBusinessCardText(text) {
+    var r = { name: '', company: '', department: '', title: '', mobile: '', tel: '', dir: '', fax: '', email: '', website: '', address: '', tags: [], memo: '' };
+    if (!text || typeof text !== 'string') return r;
+    var w = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+
+    var emailRe = /[a-zA-Z0-9._%+\-]{1,64}@[a-zA-Z0-9.\-]{1,253}\.[a-zA-Z]{2,24}/g;
+    if (w.indexOf('@') >= 0) {
+      var em = w.match(emailRe);
+      if (em && em.length) r.email = em[0];
+      w = w.replace(emailRe, ' ');
+    }
+    var urlRe = /(?:https?:\/\/|www\.)[a-zA-Z0-9\-._~:/?#\[\]@!$&'()*+,;=%]+/gi;
+    var um = w.match(urlRe) || [];
+    for (var u = 0; u < um.length; u++) {
+      var cu = um[u].replace(/[.,;)\]]+$/, '');
+      if (cu.indexOf('@') === -1) { r.website = cu; break; }
+    }
+    w = w.replace(urlRe, ' ').replace(/(^|[^A-Za-z0-9가-힣])(e[\-\s]?mail|email|mail|web|homepage|url|이메일|메일|홈페이지)\s*[\.:：\-]?\s*/gi, '$1 ');
+
+    var phoneBody = '(?:\\+?82[\\-\\s.]*(?:\\(0\\)|0)?1[016789][\\-\\s.]?\\d{3,4}[\\-\\s.]?\\d{4}|\\+?82[\\-\\s.]*(?:\\(0\\)|0)?[2-8]\\d?[\\-\\s.]?\\d{3,4}[\\-\\s.]?\\d{4}|050\\d[\\-\\s.]?\\d{3,4}[\\-\\s.]?\\d{4}|01[016789][\\-\\s.]?\\d{3,4}[\\-\\s.]?\\d{4}|02[\\-\\s.]?\\d{3,4}[\\-\\s.]?\\d{4}|0[3-8]\\d[\\-\\s.]?\\d{3,4}[\\-\\s.]?\\d{4}|1[568]\\d{2}[\\-\\s.]?\\d{4})';
+    var labeledRe = new RegExp('(^|[^A-Za-z0-9가-힣])(mobile|mob|cell|direct|dir|fax|tel|phone|hp|h\\.p|c\\.p|휴대전화|휴대폰|핸드폰|모바일|대표전화|대표|직통|팩스|전화|[mtfd](?=\\s*[\\.:：\\-]|\\s+))\\s*[\\.:：\\-]?\\s*(' + phoneBody + ')', 'gi');
+    w = w.replace(labeledRe, function (_, pre, lbl, num) {
+      var k = classifyPhone(lbl), f = formatPhoneDisplay(num), dg = digitsOnly(f);
+      if (k === 'mobile' && !r.mobile) r.mobile = f;
+      else if (k === 'fax' && !r.fax) r.fax = f;
+      else if (k === 'dir' && !r.dir) r.dir = f;
+      else if (k === 'tel' && !r.tel) r.tel = f;
+      else if (/^01[016789]/.test(dg) && !r.mobile) r.mobile = f;
+      else if (!r.tel) r.tel = f;
+      else if (!r.dir) r.dir = f;
+      return pre + ' ';
+    });
+
+    var plainRe = new RegExp(phoneBody, 'g');
+    w = w.replace(plainRe, function (full) {
+      var f = formatPhoneDisplay(full), dg = digitsOnly(f);
+      if (dg.length < 8) return full;
+      if (/^01[016789]/.test(dg) && !r.mobile) r.mobile = f;
+      else if (!r.tel && dg !== digitsOnly(r.mobile)) r.tel = f;
+      else if (!r.dir && dg !== digitsOnly(r.mobile) && dg !== digitsOnly(r.tel)) r.dir = f;
+      return ' ';
+    });
+
+    var lines = [];
+    w.split(/\n+/).forEach(function (ln) {
+      ln = ln.trim();
+      if (!ln) return;
+      if (ln.indexOf('/') >= 0) ln.split(/\s*\/\s*/).forEach(function (p) { if (p.trim()) lines.push(p.trim()); });
+      else lines.push(ln);
+    });
+    var clean = [];
+    lines.forEach(function (ln) {
+      var c = ln.replace(/^(tel|fax|dir|mobile|mob|m|hp|e\-mail|email|web|url|전화|팩스|직통|대표전화|휴대폰|휴대전화)\s*[\.:：\-]*$/i, '')
+        .replace(/^[\s.,:;\-|/]+|[\s.,:;\-|/]+$/g, '').replace(/\s+/g, ' ').trim();
+      if (c && c.length >= 2) clean.push(c);
+    });
+
+    var addrStrongRe = /(대로\s*\d*|로\s*\d+|길\s*\d+|동\s*\d+|번길|번지|\d+\s*층|\d+\s*호|우\)\s*\d{5}|^(본사|지사|공장|영업소|연구소|사무소|주소)\s*[\.:：\-])/;
+    var addrRegionRe = /(서울(특별시|시|\s)|부산(광역시|시|\s)|대구(광역시|시|\s)|인천(광역시|시|\s)|광주(광역시|시|\s)|대전(광역시|시|\s)|울산(광역시|시|\s)|세종(특별자치시|시|\s)|경기(도|\s)|강원(특별자치도|도|\s)|충북|충남|충청[북남]도|전북|전남|전라[북남]도|경북|경남|경상[북남]도|제주(특별자치도|도|\s)|아파트|빌딩|타워)/;
+    var coRe = /(\(주\)|㈜|주식회사|\(유\)|유한회사|Corp\.?|Inc\.?|Ltd\.?|Co\.,?|회사|기업|그룹|산업|테크|시스템|솔루션|건설|전자|반도체|은행|타카|KOREA)/i;
+    var titleRe = /^(대표이사|대표|사장|부사장|전무|상무|이사|본부장|실장|센터장|부장|차장|과장|대리|주임|사원|연구원|선임|책임|수석|팀장|매니저|소장|원장|교수|박사|CEO|CTO|CFO|Manager|Director|Lead|President)$/i;
+    var deptRe = /(팀|부서|본부|실|센터|사업부|연구소|관리부|영업부|개발부|기획부|총무부|인사부|회계부|재무부|지원부|생산부|품질부|부문|Team|Department|Dept\.?|Division)$/i;
+    var spKorRe = /^[가-힣]\s+[가-힣](?:\s+[가-힣]){1,2}$/;
+    var korRe = /^[가-힣]{2,4}$/;
+    var engCommaRe = /^[A-Za-z][A-Za-z\-']+(?:\s+[A-Za-z][A-Za-z\-']+)?,\s*[A-Za-z][A-Za-z\-']+(?:\s+[A-Za-z][A-Za-z\-']+)?$/;
+    var engPlainRe = /^[A-Za-z][A-Za-z\-']+\s+[A-Za-z][A-Za-z\-']+$/;
+    var engBadRe = /\b(team|dept|department|division|manager|director|lead|ceo|cto|cfo|president|korea|corp|inc|ltd|company|group|business|admin|administration|sales|marketing|office|center|street|road|seoul|gyeonggi|gwangju)\b/i;
+    var badWords = { '본사':1,'지사':1,'공장':1,'주소':1,'전화':1,'팩스':1,'직통':1,'대표':1,'휴대폰':1,'휴대전화':1,'핸드폰':1,'모바일':1,'이메일':1,'메일':1,'홈페이지':1,'팀장':1,'과장':1,'부장':1,'차장':1,'대리':1,'주임':1,'사원':1,'이사':1,'상무':1,'전무':1,'사장':1,'회장':1,'대표이사':1,'실장':1,'소장':1,'본부장':1,'선임':1,'책임':1,'수석':1,'연구원':1,'팀':1,'부서':1,'경기도':1,'서울시':1,'부산시':1,'인천시':1,'광주시':1,'성남시':1,'직동로':1,'코리아':1,'주식회사':1 };
+
+    function isAddressLine(line) {
+      if (addrStrongRe.test(line)) return true;
+      if (addrRegionRe.test(line) && !coRe.test(line)) return true;
+      return false;
+    }
+    function okKor(s) {
+      var x = String(s || '').replace(/\s+/g, '');
+      return korRe.test(x) && !badWords[x];
+    }
+    function splitMix(line) {
+      var tk = line.split(/\s+/).filter(Boolean);
+      if (tk.length < 2) return null;
+      var f = tk[0], rest = tk.slice(1).join(' '), rc = rest.replace(/\s+/g, '');
+      if ((titleRe.test(f) || /(팀장|본부장|센터장|실장|부장|차장|과장|대리|이사|대표이사|대표|소장|원장)$/.test(f)) && (spKorRe.test(rest) || korRe.test(rc)) && okKor(rc)) {
+        return { name: rc, title: f };
+      }
+      var l = tk[tk.length - 1], hd = tk.slice(0, -1).join(' '), hc = hd.replace(/\s+/g, '');
+      if ((titleRe.test(l) || /(팀장|본부장|센터장|실장|부장|차장|과장|대리|이사|대표이사|대표|소장|원장)$/.test(l)) && (spKorRe.test(hd) || korRe.test(hc)) && okKor(hc)) {
+        return { name: hc, title: l };
+      }
+      return null;
+    }
+
+    var rest1 = [];
+    for (var i = 0; i < clean.length; i++) {
+      var line = clean[i];
+      if (!r.address && isAddressLine(line)) { r.address = line; continue; }
+      if (!r.name && spKorRe.test(line) && okKor(line)) { r.name = line.replace(/\s+/g, ''); continue; }
+      var mx = splitMix(line);
+      if (mx) { if (!r.name) r.name = mx.name; if (!r.title) r.title = mx.title; continue; }
+      if (!r.title && titleRe.test(line)) { r.title = line; continue; }
+      if (!r.department && deptRe.test(line) && !coRe.test(line)) { r.department = line; continue; }
+      if (!r.company && coRe.test(line)) { r.company = line; continue; }
+      rest1.push(line);
+    }
+    var rest2 = [];
+    for (var j = 0; j < rest1.length; j++) {
+      var u = rest1[j];
+      if (!r.name && okKor(u) && !deptRe.test(u) && !titleRe.test(u)) r.name = u.replace(/\s+/g, '');
+      else rest2.push(u);
+    }
+    var rest3 = [];
+    for (var e = 0; e < rest2.length; e++) {
+      var el = rest2[e];
+      if (!r.name && !engBadRe.test(el) && (engCommaRe.test(el) || engPlainRe.test(el))) r.name = el.replace(/\s+/g, ' ').trim();
+      else rest3.push(el);
+    }
+    if (!r.name && rest3.length) r.name = rest3.shift();
+    if (!r.company && rest3.length) r.company = rest3.shift();
+    return r;
+  }
+
+  function decodeQP(s) {
+    var cl = String(s || '').replace(/=\r?\n/g, ''), b = [];
+    for (var i = 0; i < cl.length; ) {
+      if (cl[i] === '=' && /^[0-9A-Fa-f]{2}$/.test(cl.slice(i + 1, i + 3))) { b.push(parseInt(cl.slice(i + 1, i + 3), 16)); i += 3; }
+      else { b.push(cl.charCodeAt(i) & 255); i++; }
+    }
+    try { return new TextDecoder('utf-8').decode(new Uint8Array(b)); } catch (e) { return cl; }
+  }
+
+  function parseQrPayload(rawText) {
+    var t = String(rawText || '').trim();
+    if (!t) return null;
+    if (/^BEGIN:VCARD/i.test(t)) return { type: 'vcard', card: parseVCard(t) };
+    if (/^MECARD:/i.test(t)) return { type: 'mecard', card: parseMeCard(t) };
+    if (/^https?:\/\//i.test(t)) return { type: 'url', card: { name: t.replace(/^https?:\/\//i, '').split('/')[0], website: t, tags: ['QR-URL'], memo: t } };
+    var p = parseBusinessCardText(t); if (!p.name) p.name = t.split('\n')[0].slice(0, 30); p.memo = t;
+    return { type: 'text', card: p };
+  }
+
+  function splitUnescaped(s, sep) {
+    var parts = [], cur = '', escNext = false;
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (escNext) { cur += '\\' + ch; escNext = false; }
+      else if (ch === '\\') { escNext = true; }
+      else if (ch === sep) { parts.push(cur); cur = ''; }
+      else { cur += ch; }
+    }
+    if (escNext) cur += '\\';
+    parts.push(cur);
+    return parts;
+  }
+  function unescVCard(s) {
+    return String(s || '').replace(/\\n/gi, '\n').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\\\/g, '\\').trim();
+  }
+  function escVCardVal(s) {
+    return String(s || '').replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,');
+  }
+
+  function parseVCard(vc) {
+    var raw = vc.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n'), un = [];
+    var qpCont = false;
+    raw.forEach(function (l) {
+      if (qpCont && un.length) {
+        un[un.length - 1] = un[un.length - 1].slice(0, -1) + l;
+        qpCont = /=$/.test(l);
+      } else if (/^[ \t]/.test(l) && un.length) {
+        un[un.length - 1] += l.replace(/^[ \t]/, '');
+      } else {
+        un.push(l);
+        qpCont = /ENCODING=QUOTED-PRINTABLE/i.test(l) && /=$/.test(l);
+      }
+    });
+    var c = { name:'', company:'', department:'', title:'', mobile:'', tel:'', dir:'', fax:'', email:'', website:'', address:'', tags:[], memo:'' };
+    un.forEach(function (l) {
+      l = l.trim(); if (!l || /^(BEGIN:VCARD|END:VCARD|VERSION:)/i.test(l)) return;
+      var ci = l.indexOf(':'); if (ci < 0) return;
+      var k = l.slice(0, ci).toUpperCase(), vRaw = l.slice(ci + 1);
+      if (k.indexOf('ENCODING=QUOTED-PRINTABLE') >= 0) vRaw = decodeQP(vRaw);
+      var pn = k.split(';')[0]; if (pn.indexOf('.') >= 0) pn = pn.split('.').pop();
+      if (pn === 'FN') c.name = unescVCard(vRaw).replace(/\n/g, ' ');
+      else if (pn === 'N' && !c.name) {
+        var np = splitUnescaped(vRaw, ';').map(unescVCard), la = np[0] || '', fi = np[1] || '';
+        c.name = /[가-힣]/.test(la + fi) ? (la + fi).trim() : [fi, la].filter(Boolean).join(' ').trim();
+      } else if (pn === 'ORG') {
+        var op = splitUnescaped(vRaw, ';').map(unescVCard);
+        c.company = op[0] || ''; if (op[1]) c.department = op[1];
+      } else if (pn === 'TITLE') c.title = unescVCard(vRaw).replace(/\n/g, ' ');
+      else if (pn === 'TEL') {
+        var f = formatPhoneDisplay(unescVCard(vRaw)); if (!f) return;
+        if (k.indexOf('FAX') >= 0 && !c.fax) c.fax = f;
+        else if ((k.indexOf('CELL') >= 0 || k.indexOf('MOBILE') >= 0) && !c.mobile) c.mobile = f;
+        else if (/^01[016789]/.test(digitsOnly(f)) && !c.mobile) c.mobile = f;
+        else if (!c.tel) c.tel = f;
+        else if (!c.dir) c.dir = f;
+      } else if (pn === 'EMAIL' && !c.email) c.email = unescVCard(vRaw);
+      else if (pn === 'URL' && !c.website) c.website = unescVCard(vRaw);
+      else if (pn === 'ADR' && !c.address) c.address = splitUnescaped(vRaw, ';').map(function(x){ return unescVCard(x).replace(/\n/g, ' '); }).filter(Boolean).join(' ');
+      else if (pn === 'NOTE') { var nv = unescVCard(vRaw); c.memo = c.memo ? c.memo + '\n' + nv : nv; }
+    });
+    return c;
+  }
+
+  function parseMeCard(txt) {
+    var c = { name:'', company:'', department:'', title:'', mobile:'', tel:'', dir:'', fax:'', email:'', website:'', address:'', tags:[], memo:'' };
+    splitUnescaped(txt.replace(/^MECARD:/i, ''), ';').forEach(function (tk) {
+      var i = tk.indexOf(':'); if (i < 0) return;
+      var k = tk.slice(0, i).trim().toUpperCase(), v = unescVCard(tk.slice(i + 1));
+      if (k === 'N') { var mn = v.replace(/,/g, ' ').replace(/\s+/g, ' ').trim(); c.name = /[가-힣]/.test(mn) ? mn.replace(/\s+/g, '') : mn; }
+      else if (k === 'ORG') c.company = v;
+      else if (k === 'TEL') { var f = formatPhoneDisplay(v); if (/^01[016789]/.test(digitsOnly(f)) && !c.mobile) c.mobile = f; else if (!c.tel) c.tel = f; else if (!c.dir) c.dir = f; }
+      else if (k === 'EMAIL') c.email = v;
+      else if (k === 'URL') c.website = v;
+      else if (k === 'ADR') c.address = v.replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
+      else if (k === 'NOTE') c.memo = v;
+    });
+    return c;
+  }
+
+  function buildVCard(c) {
+    var ln = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:' + escVCardVal(c.name||''), 'N:' + escVCardVal(c.name||'') + ';;;;'];
+    if (c.company || c.department) ln.push('ORG:' + escVCardVal(c.company||'') + (c.department ? ';' + escVCardVal(c.department) : ''));
+    if (c.title) ln.push('TITLE:' + escVCardVal(c.title));
+    if (c.mobile) ln.push('TEL;TYPE=CELL:' + c.mobile);
+    if (c.tel) ln.push('TEL;TYPE=WORK,VOICE:' + c.tel);
+    if (c.dir) ln.push('TEL;TYPE=WORK,VOICE:' + c.dir);
+    if (c.fax) ln.push('TEL;TYPE=WORK,FAX:' + c.fax);
+    if (c.email) ln.push('EMAIL;TYPE=WORK:' + escVCardVal(c.email));
+    if (c.website) ln.push('URL:' + escVCardVal(c.website));
+    if (c.address) ln.push('ADR;TYPE=WORK:;;' + escVCardVal(cleanAddr(c.address)) + ';;;;');
+    if (c.memo) ln.push('NOTE:' + escVCardVal(c.memo));
+    ln.push('END:VCARD');
+    return ln.join('\r\n');
+  }
+  function buildQrVCard(c) {
+    var maxBytes = QCAP[QCAP.length - 1];
+    var full = buildVCard(c);
+    if (utf8(full).length <= maxBytes) return full;
+    var trimmed = Object.assign({}, c, { memo: '' });
+    var v1 = buildVCard(trimmed);
+    if (utf8(v1).length <= maxBytes) return v1;
+    trimmed.website = ''; trimmed.fax = ''; trimmed.dir = '';
+    var v2 = buildVCard(trimmed);
+    if (utf8(v2).length <= maxBytes) return v2;
+    trimmed.address = '';
+    return buildVCard(trimmed);
+  }
+
+  // Offline SVG QR generator (ISO/IEC 18004 Byte mode, EC-L, v1-v16)
+  var QCAP = [0,17,32,53,78,106,134,154,192,230,271,321,367,425,458,520,586];
+  var QDCW = [0,19,34,55,80,108,136,156,194,232,274,324,370,428,461,523,589];
+  var QECC = [0,7,10,15,20,26,18,20,24,30,18,20,24,26,30,22,24];
+  var QBLK = [0,1,1,1,1,1,2,2,2,2,4,4,4,4,4,6,6];
+  var QALN = [
+    [],[],[6,18],[6,22],[6,26],[6,30],[6,34],
+    [6,22,38],[6,24,42],[6,26,46],[6,28,50],
+    [6,30,54],[6,32,58],[6,34,62],
+    [6,26,46,66],[6,26,48,70],[6,26,50,74]
+  ];
+  var QVER = {7:0x07c94,8:0x085bc,9:0x09a99,10:0x0a4d3,11:0x0bbf6,12:0x0c762,13:0x0d847,14:0x0e60d,15:0x0f928,16:0x10b78};
+  var GFE = [], GFL = [];
+  (function () { var x = 1; for (var i = 0; i < 255; i++) { GFE[i] = x; GFL[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; } for (var j = 255; j < 512; j++) GFE[j] = GFE[j - 255]; })();
+  function gm(a, b) { return (a && b) ? GFE[GFL[a] + GFL[b]] : 0; }
+  function rsecc(data, elen) {
+    var p = [1];
+    for (var i = 0; i < elen; i++) {
+      var r = new Array(p.length + 1).fill(0);
+      for (var a = 0; a < p.length; a++) { r[a] ^= p[a]; r[a + 1] ^= gm(p[a], GFE[i]); }
+      p = r;
+    }
+    var out = new Array(elen).fill(0);
+    for (var k = 0; k < data.length; k++) {
+      var f = data[k] ^ out.shift(); out.push(0);
+      for (var j = 0; j < elen; j++) out[j] ^= gm(p[j + 1], f);
+    }
+    return out;
+  }
+  function utf8(s) {
+    if (typeof TextEncoder !== 'undefined') return Array.from(new TextEncoder().encode(s));
+    var a = []; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); if (c < 128) a.push(c); else if (c < 2048) a.push((c>>6)|192,(c&63)|128); else a.push((c>>12)|224,((c>>6)&63)|128,(c&63)|128); } return a;
+  }
+  function utf8Truncate(s, maxBytes) {
+    var out = [], str = String(s || '');
+    for (var i = 0; i < str.length; i++) {
+      var cp = str.codePointAt ? str.codePointAt(i) : str.charCodeAt(i);
+      var ch = cp > 0xffff ? (i++, String.fromCodePoint(cp)) : str.charAt(i);
+      var cb = utf8(ch);
+      if (out.length + cb.length > maxBytes) break;
+      for (var j = 0; j < cb.length; j++) out.push(cb[j]);
+    }
+    return out;
+  }
+  function generateQrSvg(text) {
+    var maxVer = QCAP.length - 1, bytes = utf8(text), ver = 0;
+    for (var v = 1; v <= maxVer; v++) if (bytes.length <= QCAP[v]) { ver = v; break; }
+    if (!ver) { bytes = utf8Truncate(text, QCAP[maxVer]); ver = maxVer; }
+    var sz = ver * 4 + 17, nb = QBLK[ver], ep = QECC[ver], tdc = QDCW[ver], bits = [];
+    function pb(val, len) { for (var i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); }
+    pb(4, 4); pb(bytes.length, ver <= 9 ? 8 : 16);
+    bytes.forEach(function (b) { pb(b, 8); });
+    pb(0, Math.min(4, tdc * 8 - bits.length));
+    while (bits.length % 8) bits.push(0);
+    var data = []; for (var i = 0; i < bits.length; i += 8) { var bv = 0; for (var z = 0; z < 8; z++) bv = (bv << 1) | bits[i + z]; data.push(bv); }
+    var pi = 0; while (data.length < tdc) data.push((pi++ % 2) ? 0x11 : 0xec);
+    var bl = Math.floor(tdc / nb), ex = tdc % nb, db = [], eb = [], off = 0;
+    for (var b = 0; b < nb; b++) { var ln = bl + (b >= nb - ex ? 1 : 0), blk = data.slice(off, off + ln); off += ln; db.push(blk); eb.push(rsecc(blk, ep)); }
+    var cw = [];
+    for (var ci = 0; ci < bl + (ex ? 1 : 0); ci++) for (var bj = 0; bj < nb; bj++) if (ci < db[bj].length) cw.push(db[bj][ci]);
+    for (var ei = 0; ei < ep; ei++) for (var bk = 0; bk < nb; bk++) cw.push(eb[bk][ei]);
+    var mat = [], res = [];
+    for (var ry = 0; ry < sz; ry++) { mat.push(new Array(sz).fill(false)); res.push(new Array(sz).fill(false)); }
+    function sm(x, y, val, rs) { if (x < 0 || y < 0 || x >= sz || y >= sz) return; mat[y][x] = val; if (rs) res[y][x] = true; }
+    function fd(ox, oy) { for (var dy = -1; dy <= 7; dy++) for (var dx = -1; dx <= 7; dx++) { var ib = dx >= 0 && dx <= 6 && dy >= 0 && dy <= 6; sm(ox + dx, oy + dy, ib && (dx===0||dx===6||dy===0||dy===6||(dx>=2&&dx<=4&&dy>=2&&dy<=4)), true); } }
+    fd(0,0); fd(sz-7,0); fd(0,sz-7);
+    for (var t = 8; t < sz - 8; t++) { sm(t,6,t%2===0,true); sm(6,t,t%2===0,true); }
+    var ap = QALN[ver];
+    for (var a1 = 0; a1 < ap.length; a1++) for (var a2 = 0; a2 < ap.length; a2++) {
+      if ((a1 === 0 && a2 === 0) || (a1 === 0 && a2 === ap.length - 1) || (a1 === ap.length - 1 && a2 === 0)) continue;
+      var ax = ap[a1], ay = ap[a2];
+      for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) sm(ax+dx, ay+dy, Math.max(Math.abs(dx),Math.abs(dy))!==1, true);
+    }
+    for (var fi = 0; fi < 9; fi++) { res[8][fi] = true; res[fi][8] = true; }
+    for (var fi2 = 0; fi2 < 8; fi2++) { res[8][sz-1-fi2] = true; res[sz-1-fi2][8] = true; }
+    sm(8, sz - 8, true, true);
+    if (ver >= 7) for (var vi = 0; vi < 6; vi++) for (var vj = 0; vj < 3; vj++) { res[sz-11+vj][vi] = true; res[vi][sz-11+vj] = true; }
+    var bi = 0, tb = cw.length * 8, up = true;
+    for (var col = sz - 1; col >= 1; col -= 2) {
+      if (col === 6) col--;
+      for (var rs2 = 0; rs2 < sz; rs2++) {
+        var y = up ? sz - 1 - rs2 : rs2;
+        for (var co = 0; co < 2; co++) {
+          var x = col - co;
+          if (!res[y][x]) { var bit = bi < tb ? (((cw[bi>>3]>>(7-(bi&7)))&1)===1) : false; if (bi < tb) bi++; if ((x+y)%2===0) bit = !bit; mat[y][x] = bit; }
+        }
+      }
+      up = !up;
+    }
+    var fmt = 0x77c4, fb = []; for (var k = 14; k >= 0; k--) fb.push(((fmt>>k)&1)===1);
+    for (var m1 = 0; m1 <= 5; m1++) mat[8][m1] = fb[m1];
+    mat[8][7] = fb[6]; mat[8][8] = fb[7]; mat[7][8] = fb[8];
+    for (var m2 = 9; m2 < 15; m2++) mat[14-m2][8] = fb[m2];
+    for (var m3 = 0; m3 < 7; m3++) mat[sz-1-m3][8] = fb[m3];
+    for (var m4 = 7; m4 < 15; m4++) mat[8][sz-15+m4] = fb[m4];
+    if (ver >= 7) {
+      var vt = QVER[ver];
+      for (var vb = 0; vb < 18; vb++) { var vd = ((vt>>vb)&1)===1, vr = Math.floor(vb/3), vc = vb%3; mat[sz-11+vc][vr] = vd; mat[vr][sz-11+vc] = vd; }
+    }
+    var q = 4, fs = sz + q * 2, ps = [];
+    for (var py = 0; py < sz; py++) for (var px = 0; px < sz; px++) if (mat[py][px]) ps.push('M' + (px+q) + ',' + (py+q) + 'h1v1h-1z');
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + fs + ' ' + fs + '" shape-rendering="crispEdges"><rect width="' + fs + '" height="' + fs + '" fill="#fff"/><path d="' + ps.join('') + '" fill="#0f172a"/></svg>';
+  }
+
+  // Card sanitization & duplicate handling
+  function sanitizeCard(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var tags = Array.isArray(raw.tags) ? raw.tags.map(function (t) { return String(t||'').trim(); }).filter(Boolean) : [];
+    var c = {
+      id: String(raw.id || ('c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))),
+      name: String(raw.name||'').trim(), company: String(raw.company||'').trim(),
+      department: String(raw.department||'').trim(), title: String(raw.title||'').trim(),
+      mobile: formatPhoneDisplay(raw.mobile||''), tel: formatPhoneDisplay(raw.tel||''),
+      dir: formatPhoneDisplay(raw.dir||''), fax: formatPhoneDisplay(raw.fax||''),
+      email: String(raw.email||'').trim(), website: String(raw.website||'').trim(),
+      address: String(raw.address||'').trim(), tags: tags, memo: String(raw.memo||'').trim(),
+      favorite: Boolean(raw.favorite),
+      source: ['qr','ocr','manual'].indexOf(raw.source) >= 0 ? raw.source : 'manual',
+      createdAt: String(raw.createdAt || new Date().toISOString())
+    };
+    if (raw.updatedAt) c.updatedAt = String(raw.updatedAt);
+    if (!c.name && !c.company && !c.mobile && !c.tel && !c.dir && !c.email && !c.address && !c.website) return null;
+    return c;
+  }
+  function loadCards() {
+    try {
+      var raw = safeStorageGet(STORAGE_KEY);
+      if (!raw) return [];
+      var arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr.map(sanitizeCard).filter(Boolean) : [];
+    } catch (e) { return []; }
+  }
+  function saveCards() { return safeStorageSet(STORAGE_KEY, JSON.stringify(state.cards)); }
+  function dupPhone(p) { var d = digitsOnly(formatPhoneDisplay(p||'')); return d.length >= 9 ? d : ''; }
+  function dupTxt(s) { return String(s||'').replace(/\s+/g,'').toLowerCase(); }
+  function findDuplicateCardIndex(nc, list, excludeId) {
+    if (!nc || !Array.isArray(list)) return -1;
+    var nm = dupPhone(nc.mobile), ne = String(nc.email||'').trim().toLowerCase(), nn = dupTxt(nc.name), nco = dupTxt(nc.company);
+    for (var i = 0; i < list.length; i++) {
+      var ex = list[i]; if (!ex || (excludeId && ex.id === excludeId)) continue;
+      var em = dupPhone(ex.mobile); if (nm && em && nm === em) return i;
+      var ee = String(ex.email||'').trim().toLowerCase(); if (ne && ee && ne === ee) return i;
+      if (nn && nco && dupTxt(ex.name) === nn && dupTxt(ex.company) === nco) return i;
+    }
+    return -1;
+  }
+  function mergeCardData(ex, inc) {
+    var m = Object.assign({}, ex);
+    ['name','company','department','title','mobile','tel','dir','fax','email','website','address','memo'].forEach(function (f) {
+      var v = String(inc[f]||'').trim(); if (v) m[f] = v;
+    });
+    var ts = {}, mt = [];
+    (ex.tags||[]).concat(inc.tags||[]).forEach(function (t) { var tv = String(t||'').trim(); if (tv && !ts[tv]) { ts[tv] = 1; mt.push(tv); } });
+    m.tags = mt; m.favorite = Boolean(ex.favorite || inc.favorite); m.source = inc.source || ex.source || 'manual';
+    m.updatedAt = new Date().toISOString();
+    return sanitizeCard(m);
+  }
+  function countDups(list) {
+    var u = [], n = 0;
+    (list||[]).forEach(function (c) { if (findDuplicateCardIndex(c, u, '') >= 0) n++; else u.push(c); });
+    return n;
+  }
+  function deduplicateCards() {
+    var u = [], rem = 0;
+    state.cards.forEach(function (c) {
+      var idx = findDuplicateCardIndex(c, u, '');
+      if (idx >= 0) { u[idx] = mergeCardData(u[idx], c); rem++; } else u.push(c);
+    });
+    if (rem > 0) { state.cards = u; saveCards(); renderWallet(); }
+    return rem;
+  }
+
+  var lastSig = '', lastTs = 0;
+  function addCard(data, source, opts) {
+    var c = sanitizeCard(Object.assign({}, data, { id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2,6), source: source || data.source || 'manual', createdAt: new Date().toISOString() }));
+    if (!c) return null;
+    var sig = dupPhone(c.mobile) + '|' + dupTxt(c.email) + '|' + dupTxt(c.name), now = Date.now();
+    if (sig === lastSig && now - lastTs < 350) { var ei = findDuplicateCardIndex(c, state.cards, ''); if (ei >= 0) return state.cards[ei]; }
+    lastSig = sig; lastTs = now;
+    var di = findDuplicateCardIndex(c, state.cards, '');
+    if (di >= 0) {
+      state.cards[di] = mergeCardData(state.cards[di], c);
+      saveCards(); renderWallet();
+      if (!opts || !opts.silent) showToast('이미 저장된 명함입니다. 기존 정보를 최신으로 업데이트했어요.');
+      return state.cards[di];
+    }
+    state.cards.unshift(c); saveCards(); renderWallet();
+    if (opts && opts.savedToast) showToast(opts.savedToast);
+    return c;
+  }
+  function updateCard(id, data) {
+    for (var i = 0; i < state.cards.length; i++) if (state.cards[i].id === id) {
+      var old = state.cards[i];
+      var updated = sanitizeCard(Object.assign({}, old, data, { id: old.id, favorite: old.favorite, createdAt: old.createdAt, updatedAt: new Date().toISOString() }));
+      if (!updated) return null;
+      state.cards[i] = updated;
+      saveCards(); renderWallet(); return state.cards[i];
+    }
+    return null;
+  }
+
+  // UI Helpers
+  function switchTab(name) {
+    if (state.activeTab === 'qr' && name !== 'qr') stopQrCam();
+    if (state.activeTab === 'ocr' && name !== 'ocr') stopOcrCam();
+    state.activeTab = name;
+    document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === name); });
+    document.querySelectorAll('.panel').forEach(function (p) { p.classList.toggle('active', p.id === 'panel-' + name); });
+  }
+
+  function renderWallet() {
+    var total = state.cards.length;
+    var fav = state.cards.filter(function (c) { return c.favorite; }).length;
+    var qr = state.cards.filter(function (c) { return c.source === 'qr'; }).length;
+    var ocr = state.cards.filter(function (c) { return c.source === 'ocr'; }).length;
+    document.getElementById('statTotal').textContent = String(total);
+    document.getElementById('statFav').textContent = String(fav);
+    document.getElementById('statQR').textContent = String(qr);
+    document.getElementById('statOCR').textContent = String(ocr);
+    var dn = countDups(state.cards);
+    document.getElementById('btnDedupeCards').textContent = dn > 0 ? '중복 정리 (' + dn + ')' : '중복 정리';
+
+    var q = state.search.trim().toLowerCase(), qd = digitsOnly(q);
+    var list = state.cards.filter(function (c) {
+      if (state.filter === 'favorite' && !c.favorite) return false;
+      if (state.filter === 'qr' && c.source !== 'qr') return false;
+      if (state.filter === 'ocr' && c.source !== 'ocr') return false;
+      if (!q) return true;
+      var hay = [c.name,c.company,c.department,c.title,c.mobile,c.tel,c.dir,c.fax,c.email,c.address,c.memo,(c.tags||[]).join(' ')].join(' ').toLowerCase();
+      return hay.indexOf(q) >= 0 || (qd.length >= 3 && digitsOnly(c.mobile+c.tel+c.dir+c.fax).indexOf(qd) >= 0);
+    });
+
+    var box = document.getElementById('cardListContainer');
+    if (!list.length) {
+      if (!total) {
+        box.innerHTML = '<div class="empty"><div style="font-size:38px;margin-bottom:8px;">📇</div><div style="font-size:16px;font-weight:800;margin-bottom:6px;">아직 저장된 명함이 없습니다</div><div style="font-size:13px;color:#475569;margin-bottom:14px;">아래 예시 버튼으로 전화 걸기·네이버 길찾기·중복 방지를 바로 테스트해 보세요.</div><div class="row" style="justify-content:center;"><button type="button" class="btn btn-naver" id="btnLoadSampleToWallet">🧪 예시 명함 불러오기 (제일타카 김충호)</button><button type="button" class="btn btn-primary" id="btnEmptyGoManual">✍️ 직접 입력</button></div></div>';
+        var sb = document.getElementById('btnLoadSampleToWallet'); if (sb) sb.addEventListener('click', function () { addCard(parseBusinessCardText(SAMPLE_TEXT), 'ocr', { savedToast: '예시 명함(김충호)이 저장되었습니다.' }); });
+        var mb = document.getElementById('btnEmptyGoManual'); if (mb) mb.addEventListener('click', function () { switchTab('manual'); });
+      } else {
+        box.innerHTML = '<div class="empty"><div style="font-size:32px;margin-bottom:6px;">🔍</div><div style="font-weight:700;">검색 결과가 없습니다</div></div>';
+      }
+      return;
+    }
+
+    box.innerHTML = list.map(function (c) {
+      var ph = c.mobile || c.tel || c.dir || '';
+      var role = [c.department, c.title].filter(Boolean).join(' · ');
+      var sl = c.source === 'qr' ? 'QR' : (c.source === 'ocr' ? 'OCR' : '직접');
+      var callBtn = ph ? '<a class="btn btn-call" href="tel:' + esc(digitsOnly(ph)) + '" data-sp="1">📞 전화 걸기</a>' : '<button type="button" class="btn btn-outline" disabled data-sp="1">번호 없음</button>';
+      var smsBtn = c.mobile ? '<a class="btn btn-sms" href="sms:' + esc(digitsOnly(c.mobile)) + '" data-sp="1">💬 문자</a>' : '<button type="button" class="btn btn-outline" disabled data-sp="1">💬 문자</button>';
+      var nvBtn = c.address ? '<a class="btn btn-naver" href="' + esc(naverUrl(c.address)) + '" target="_blank" rel="noopener noreferrer" data-sp="1">🗺 네이버 길찾기</a>' : '<button type="button" class="btn btn-outline" disabled data-sp="1">주소 없음</button>';
+      var tags = (c.tags||[]).map(function (t) { return '<span class="tag">#' + esc(t) + '</span>'; }).join('');
+      return '<div class="card" data-cid="' + esc(c.id) + '">' +
+        '<div class="card-top"><div>' + (c.company ? '<div class="card-co">' + esc(c.company) + '</div>' : '') +
+        '<div><span class="card-name">' + esc(c.name||'이름 없음') + '</span>' + (role ? '<span class="card-role">' + esc(role) + '</span> ' : ' ') + '<span class="badge ' + esc(c.source) + '">' + sl + '</span></div></div>' +
+        '<button type="button" class="star' + (c.favorite?' on':'') + '" data-fav="' + esc(c.id) + '">' + (c.favorite?'★':'☆') + '</button></div>' +
+        '<div class="card-info">' + (c.mobile ? '📱 ' + esc(c.mobile) + '<br />' : (c.tel ? '☎️ ' + esc(c.tel) + '<br />' : '')) + (c.address ? '📍 ' + esc(c.address) : '') + '</div>' +
+        tags + '<div class="qacts">' + callBtn + smsBtn + nvBtn + '</div></div>';
+    }).join('');
+
+    box.querySelectorAll('[data-sp="1"]').forEach(function (el) { el.addEventListener('click', function (e) { e.stopPropagation(); }); });
+    box.querySelectorAll('[data-fav]').forEach(function (el) { el.addEventListener('click', function (e) { e.stopPropagation(); var id = this.getAttribute('data-fav'); for (var i = 0; i < state.cards.length; i++) if (state.cards[i].id === id) { state.cards[i].favorite = !state.cards[i].favorite; saveCards(); renderWallet(); break; } }); });
+    box.querySelectorAll('.card').forEach(function (el) { el.addEventListener('click', function () { openDetail(this.getAttribute('data-cid')); }); });
+  }
+
+  function openConfirm(title, msg, btnLabel, btnClass, onConfirm) {
+    state.pendingConfirm = onConfirm;
+    var ct = document.getElementById('confirmTitle'); if (ct) ct.textContent = title || '확인';
+    document.getElementById('confirmMsg').textContent = msg || '';
+    var db = document.getElementById('btnDoConfirm');
+    if (db) {
+      db.textContent = btnLabel || '확인';
+      db.className = 'btn ' + (btnClass || 'btn-danger') + ' btn-sm';
+    }
+    document.getElementById('confirmModal').classList.add('show');
+  }
+
+  function openDetail(id) {
+    var c = null; for (var i = 0; i < state.cards.length; i++) if (state.cards[i].id === id) { c = state.cards[i]; break; }
+    if (!c) return;
+    var vc = buildVCard(c), qrVc = buildQrVCard(c), qrSvg = '';
+    try { qrSvg = generateQrSvg(qrVc); } catch (e) { qrSvg = ''; }
+    var calls = [];
+    if (c.mobile) calls.push('<a class="btn btn-call btn-sm" href="tel:' + esc(digitsOnly(c.mobile)) + '">📱 휴대전화 걸기</a>');
+    if (c.tel) calls.push('<a class="btn btn-primary btn-sm" href="tel:' + esc(digitsOnly(c.tel)) + '">☎️ 대표전화 걸기</a>');
+    if (c.dir) calls.push('<a class="btn btn-soft btn-sm" href="tel:' + esc(digitsOnly(c.dir)) + '">📞 직통전화 걸기</a>');
+    if (c.mobile) calls.push('<a class="btn btn-sms btn-sm" href="sms:' + esc(digitsOnly(c.mobile)) + '">💬 문자</a>');
+
+    var rows = [];
+    if (c.mobile) rows.push('<div><strong>휴대전화:</strong> <a href="tel:' + esc(digitsOnly(c.mobile)) + '">' + esc(c.mobile) + '</a></div>');
+    if (c.tel) rows.push('<div><strong>대표전화:</strong> <a href="tel:' + esc(digitsOnly(c.tel)) + '">' + esc(c.tel) + '</a></div>');
+    if (c.dir) rows.push('<div><strong>직통전화:</strong> <a href="tel:' + esc(digitsOnly(c.dir)) + '">' + esc(c.dir) + '</a></div>');
+    if (c.fax) rows.push('<div><strong>팩스:</strong> ' + esc(c.fax) + '</div>');
+    if (c.email) rows.push('<div><strong>이메일:</strong> <a href="mailto:' + esc(c.email) + '">' + esc(c.email) + '</a></div>');
+    if (c.website) rows.push('<div><strong>웹사이트:</strong> <a href="' + esc(normUrl(c.website)) + '" target="_blank" rel="noopener noreferrer">' + esc(c.website) + '</a></div>');
+    if (c.address) rows.push('<div style="margin-top:6px;"><strong>주소:</strong> ' + esc(c.address) + '<div class="row" style="margin-top:6px;"><a class="btn btn-naver btn-sm" href="' + esc(naverUrl(c.address)) + '" target="_blank" rel="noopener noreferrer">🗺 네이버 길찾기</a><a class="btn btn-outline btn-sm" href="' + esc(naverAppUrl(c.address)) + '">네이버 앱</a><a class="btn btn-outline btn-sm" href="' + esc(kakaoMapUrl(c.address)) + '" target="_blank" rel="noopener noreferrer">🗺 카카오맵</a><button type="button" class="btn btn-outline btn-sm" id="btnCopyAddr">📋 복사</button></div></div>');
+    if (c.memo) rows.push('<div style="margin-top:6px;white-space:pre-line;"><strong>메모:</strong> ' + esc(c.memo) + '</div>');
+
+    document.getElementById('detailModalBody').innerHTML =
+      '<div style="background:#eff6ff;border-radius:12px;padding:12px;margin-bottom:10px;">' +
+      (c.company ? '<div style="font-size:12px;font-weight:700;color:#1e40af;">' + esc(c.company) + '</div>' : '') +
+      '<div style="font-size:21px;font-weight:800;">' + esc(c.name) + '</div>' +
+      '<div style="font-size:13px;color:#475569;">' + esc([c.department,c.title].filter(Boolean).join(' · ')) + '</div></div>' +
+      '<div class="row" style="margin-bottom:10px;">' + calls.join('') + '</div>' +
+      '<div style="font-size:14px;line-height:1.7;margin-bottom:12px;">' + rows.join('') + '</div>' +
+      '<div class="qr-wrap" style="margin-bottom:12px;">' + qrSvg + '<div style="font-size:11px;color:#64748b;margin-top:4px;">vCard 3.0 공유용 QR 코드' + (qrVc !== vc ? ' (핵심 정보 요약)' : '') + '</div></div>' +
+      '<div class="row-between"><div class="row"><button type="button" class="btn btn-primary btn-sm" id="btnVcf">📱 연락처 저장(.vcf)</button><button type="button" class="btn btn-soft btn-sm" id="btnShareCard">📤 명함 공유</button><button type="button" class="btn btn-outline btn-sm" id="btnEdit">✏️ 수정</button></div><button type="button" class="btn btn-danger-soft btn-sm" id="btnDel">🗑 삭제</button></div>';
+
+    var ca = document.getElementById('btnCopyAddr'); if (ca) ca.addEventListener('click', function () { copyText(cleanAddr(c.address), '주소가 복사되었습니다.'); });
+    document.getElementById('btnVcf').addEventListener('click', function () { downloadBlob(vc, (c.name||'contact') + '.vcf', 'text/vcard;charset=utf-8'); showToast('연락처 파일(.vcf) 저장 완료 — 파일을 열면 휴대폰 연락처에 등록됩니다.'); });
+    document.getElementById('btnShareCard').addEventListener('click', function () { shareCardInfo(c); });
+    document.getElementById('btnEdit').addEventListener('click', function () { document.getElementById('detailModal').classList.remove('show'); fillForm(c, true); switchTab('manual'); });
+    document.getElementById('btnDel').addEventListener('click', function () {
+      var delId = c.id;
+      openConfirm('삭제 확인', '"' + (c.name||'이 명함') + '" 명함을 삭제할까요?', '삭제', 'btn-danger', function () {
+        state.cards = state.cards.filter(function (x) { return x.id !== delId; });
+        saveCards(); renderWallet();
+        document.getElementById('detailModal').classList.remove('show');
+        showToast('삭제 완료');
+      });
+    });
+    document.getElementById('detailModal').classList.add('show');
+  }
+
+  function fillForm(d, isEdit) {
+    document.getElementById('editCardId').value = (isEdit && d.id) ? d.id : '';
+    document.getElementById('editCardSource').value = d.source || 'manual';
+    document.getElementById('fName').value = d.name || '';
+    document.getElementById('fCompany').value = d.company || '';
+    document.getElementById('fDept').value = d.department || '';
+    document.getElementById('fTitle').value = d.title || '';
+    document.getElementById('fMobile').value = d.mobile || '';
+    document.getElementById('fTel').value = d.tel || '';
+    document.getElementById('fDir').value = d.dir || '';
+    document.getElementById('fFax').value = d.fax || '';
+    document.getElementById('fEmail').value = d.email || '';
+    document.getElementById('fWebsite').value = d.website || '';
+    document.getElementById('fAddress').value = d.address || '';
+    document.getElementById('fTags').value = Array.isArray(d.tags) ? d.tags.join(', ') : (d.tags || '');
+    document.getElementById('fMemo').value = d.memo || '';
+    document.getElementById('manualFormHeading').textContent = isEdit ? '✏️ 명함 수정' : '✍️ 명함 정보 입력';
+    document.getElementById('btnCancelEdit').style.display = isEdit ? 'inline-flex' : 'none';
+  }
+  function resetForm() { document.getElementById('manualForm').reset(); document.getElementById('editCardId').value = ''; document.getElementById('editCardSource').value = 'manual'; document.getElementById('manualFormHeading').textContent = '✍️ 명함 정보 입력'; document.getElementById('btnCancelEdit').style.display = 'none'; }
+
+  function renderPreview(cid, card, label, onSave, onEdit) {
+    var box = document.getElementById(cid);
+    if (!card) { box.innerHTML = ''; return; }
+    var ps = [['성명',card.name],['회사',card.company],['부서',card.department],['직급',card.title],['휴대전화',card.mobile],['대표전화',card.tel],['직통전화',card.dir],['팩스',card.fax],['이메일',card.email],['웹사이트',card.website],['주소',card.address]].filter(function (x) { return x[1]; });
+    box.innerHTML = '<div class="preview"><div style="font-weight:800;margin-bottom:6px;color:#0c4a6e;">✅ 분류 완료 (' + esc(label) + ')</div>' +
+      ps.map(function (x) { return '<div><strong>' + esc(x[0]) + ':</strong> ' + esc(x[1]) + '</div>'; }).join('') +
+      '<div class="row" style="margin-top:8px;"><button type="button" class="btn btn-naver btn-sm" data-a="s">💾 명함첩에 저장</button><button type="button" class="btn btn-soft btn-sm" data-a="v">📱 연락처 저장(.vcf)</button><button type="button" class="btn btn-outline btn-sm" data-a="e">✏️ 수정 후 저장</button></div></div>';
+    box.querySelector('[data-a="s"]').addEventListener('click', onSave);
+    box.querySelector('[data-a="v"]').addEventListener('click', function () { downloadBlob(buildVCard(card), (card.name||'contact') + '.vcf', 'text/vcard;charset=utf-8'); showToast('연락처 파일(.vcf) 저장 완료'); });
+    box.querySelector('[data-a="e"]').addEventListener('click', onEdit);
+  }
+
+  function downloadBlob(content, name, mime) {
+    try {
+      var u = URL.createObjectURL(new Blob([content], { type: mime }));
+      var a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(u); }, 1000);
+    } catch (e) { showToast('다운로드를 지원하지 않는 환경입니다.'); }
+  }
+
+  function loadLazyScript(url, okFn) {
+    return new Promise(function (res, rej) {
+      if (okFn()) { res(); return; }
+      var s = document.createElement('script'); s.src = url; s.async = true;
+      var tm = setTimeout(function () { rej(new Error('로드 시간 초과')); }, 12000);
+      s.onload = function () { clearTimeout(tm); res(); };
+      s.onerror = function () { clearTimeout(tm); rej(new Error('오프라인 상태로 불러올 수 없습니다.')); };
+      document.head.appendChild(s);
+    });
+  }
+
+  // Camera & Image helpers
+  function requestRearCamera(md) {
+    return md.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }).catch(function () {
+      return md.getUserMedia({ video: true, audio: false });
+    });
+  }
+  function loadImageFromFile(file, onLoad, onError) {
+    if (!file) return;
+    if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      var objUrl = '';
+      try { objUrl = URL.createObjectURL(file); } catch (e) { objUrl = ''; }
+      if (objUrl) {
+        var img = new Image();
+        img.onload = function () { onLoad(img, objUrl); };
+        img.onerror = function () {
+          try { URL.revokeObjectURL(objUrl); } catch (e) {}
+          readImageViaFileReader(file, onLoad, onError);
+        };
+        img.src = objUrl;
+        return;
+      }
+    }
+    readImageViaFileReader(file, onLoad, onError);
+  }
+  function readImageViaFileReader(file, onLoad, onError) {
+    try {
+      var rd = new FileReader();
+      rd.onload = function (ev) {
+        var img = new Image();
+        img.onload = function () { onLoad(img, ''); };
+        img.onerror = function () { if (onError) onError('이미지를 불러올 수 없습니다. JPG/PNG 형식으로 시도해 주세요.'); };
+        img.src = ev.target.result;
+      };
+      rd.onerror = function () { if (onError) onError('파일을 읽을 수 없습니다.'); };
+      rd.readAsDataURL(file);
+    } catch (e) {
+      if (onError) onError('이미지 읽기 오류가 발생했습니다.');
+    }
+  }
+  function clearOcrObjectUrl() {
+    if (state.ocrObjectUrl) {
+      try { URL.revokeObjectURL(state.ocrObjectUrl); } catch (e) {}
+      state.ocrObjectUrl = '';
+    }
+  }
+
+  // QR Scanner
+  function supportsNativeQrDetector() {
+    if (!('BarcodeDetector' in window)) return Promise.resolve(false);
+    if (typeof window.BarcodeDetector.getSupportedFormats === 'function') {
+      return window.BarcodeDetector.getSupportedFormats().then(function (fmts) {
+        return Array.isArray(fmts) && fmts.indexOf('qr_code') >= 0;
+      }).catch(function () { return false; });
+    }
+    return Promise.resolve(true);
+  }
+  function decodeQrImageWithJsQr(img) {
+    return loadLazyScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js', function () { return typeof window.jsQR === 'function'; }).then(function () {
+      var w = img.width, h = img.height, mx = 1600;
+      if (Math.max(w, h) > mx) { var sc = mx / Math.max(w, h); w = Math.round(w * sc); h = Math.round(h * sc); }
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      var ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
+      var code = window.jsQR(ctx.getImageData(0, 0, w, h).data, w, h);
+      return (code && code.data) ? code.data : '';
+    });
+  }
+  function handleQrFile(file) {
+    if (!file) return;
+    document.getElementById('qrStatusText').textContent = 'QR 이미지 해석 중...';
+    loadImageFromFile(file, function (img, objUrl) {
+      var cleanup = function () { if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (e) {} } };
+      var tryJsQr = function () {
+        return decodeQrImageWithJsQr(img).then(function (data) {
+          cleanup();
+          if (data) handleQr(data);
+          else document.getElementById('qrStatusText').textContent = 'QR을 찾지 못했습니다.';
+        }).catch(function () { cleanup(); document.getElementById('qrStatusText').textContent = '오프라인 상태이거나 QR을 해석할 수 없습니다.'; });
+      };
+      supportsNativeQrDetector().then(function (okNative) {
+        if (!okNative) return tryJsQr();
+        return new window.BarcodeDetector({ formats: ['qr_code'] }).detect(img).then(function (cs) {
+          if (cs && cs.length && cs[0].rawValue) { cleanup(); handleQr(cs[0].rawValue); }
+          else return tryJsQr();
+        }).catch(tryJsQr);
+      });
+    }, function (msg) {
+      document.getElementById('qrStatusText').textContent = msg;
+      showToast(msg);
+    });
+  }
+  function stopQrCam() {
+    state.qrCamToken++;
+    state.qrScanning = false;
+    if (state.qrRaf) { cancelAnimationFrame(state.qrRaf); state.qrRaf = null; }
+    if (state.qrStream) { try { state.qrStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} state.qrStream = null; }
+    var v = document.getElementById('qrVideo'); v.srcObject = null; v.style.display = 'none';
+    document.getElementById('qrPh').style.display = 'block';
+    document.getElementById('btnStartQrCam').style.display = 'inline-flex';
+    document.getElementById('btnStopQrCam').style.display = 'none';
+  }
+  function handleQr(raw) {
+    var p = parseQrPayload(raw); if (!p) return;
+    document.getElementById('qrManualText').value = raw;
+    document.getElementById('qrStatusText').textContent = 'QR 인식 완료 (' + p.type.toUpperCase() + ')';
+    renderPreview('qrResultContainer', p.card, 'QR',
+      function () { addCard(p.card, 'qr', { savedToast: 'QR 명함이 저장되었습니다.' }); switchTab('wallet'); },
+      function () { fillForm(Object.assign({}, p.card, { source: 'qr' }), false); switchTab('manual'); }
+    );
+  }
+  function startQrCam() {
+    var md = safeGetMediaDevices();
+    if (!md) { document.getElementById('qrStatusText').textContent = '로컬 파일(file://)이나 보안 제한 환경에서는 실시간 스캔이 제한됩니다. [📸 QR 촬영] 또는 [🖼 앨범 선택]을 이용해 주세요.'; return; }
+    stopQrCam();
+    var myToken = ++state.qrCamToken;
+    document.getElementById('qrStatusText').textContent = '카메라 연결 중...';
+    requestRearCamera(md).then(function (st) {
+      if (myToken !== state.qrCamToken || state.activeTab !== 'qr') {
+        try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+        return Promise.reject(new Error('__cancelled__'));
+      }
+      state.qrStream = st;
+      var v = document.getElementById('qrVideo'); v.srcObject = st; v.style.display = 'block';
+      document.getElementById('qrPh').style.display = 'none';
+      document.getElementById('btnStartQrCam').style.display = 'none';
+      document.getElementById('btnStopQrCam').style.display = 'inline-flex';
+      return v.play();
+    }).then(function () {
+      if (myToken !== state.qrCamToken) return;
+      state.qrScanning = true;
+      document.getElementById('qrStatusText').textContent = 'QR 코드를 카메라에 비춰주세요.';
+      return supportsNativeQrDetector().then(function (okNative) {
+        if (myToken !== state.qrCamToken || !state.qrScanning) return;
+        if (okNative) {
+          var det = new window.BarcodeDetector({ formats: ['qr_code'] });
+          (function loop() {
+            if (!state.qrScanning || myToken !== state.qrCamToken) return;
+            var v = document.getElementById('qrVideo');
+            if (v.readyState >= 2) {
+              det.detect(v).then(function (cs) { if (cs && cs.length && cs[0].rawValue) { stopQrCam(); handleQr(cs[0].rawValue); } else if (state.qrScanning && myToken === state.qrCamToken) state.qrRaf = requestAnimationFrame(loop); }).catch(function () { if (state.qrScanning && myToken === state.qrCamToken) state.qrRaf = requestAnimationFrame(loop); });
+            } else state.qrRaf = requestAnimationFrame(loop);
+          })();
+        } else {
+          document.getElementById('qrStatusText').textContent = 'jsQR 보조 모듈 불러오는 중...';
+          loadLazyScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js', function () { return typeof window.jsQR === 'function'; }).then(function () {
+            if (!state.qrScanning || myToken !== state.qrCamToken) return;
+            document.getElementById('qrStatusText').textContent = 'QR 코드를 카메라에 비춰주세요.';
+            var tc = document.createElement('canvas');
+            (function loop() {
+              if (!state.qrScanning || myToken !== state.qrCamToken) return;
+              var v = document.getElementById('qrVideo');
+              if (v.readyState >= 2 && v.videoWidth > 0) {
+                var vw = v.videoWidth, vh = v.videoHeight, sc = Math.max(vw, vh) > 800 ? 800 / Math.max(vw, vh) : 1;
+                tc.width = Math.round(vw * sc); tc.height = Math.round(vh * sc);
+                var ctx = tc.getContext('2d'); ctx.drawImage(v, 0, 0, tc.width, tc.height);
+                var id = ctx.getImageData(0, 0, tc.width, tc.height);
+                var code = window.jsQR(id.data, id.width, id.height);
+                if (code && code.data) { stopQrCam(); handleQr(code.data); return; }
+              }
+              state.qrRaf = requestAnimationFrame(loop);
+            })();
+          }).catch(function () { document.getElementById('qrStatusText').textContent = '오프라인 상태입니다. 텍스트 붙여넣기를 이용해 주세요.'; });
+        }
+      });
+    }).catch(function (e) {
+      if (e && e.message === '__cancelled__') return;
+      document.getElementById('qrStatusText').textContent = '실시간 카메라 실패: ' + (e && e.message ? e.message : '권한 확인 필요') + ' → [📸 QR 촬영]을 이용해 주세요.';
+    });
+  }
+
+  // OCR Live Camera & Canvas
+  function stopOcrCam() {
+    state.ocrCamToken++;
+    if (state.ocrStream) { try { state.ocrStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} state.ocrStream = null; }
+    var v = document.getElementById('ocrVideo');
+    if (v) { v.srcObject = null; v.style.display = 'none'; }
+    var sb = document.getElementById('btnStartOcrCam'); if (sb) sb.style.display = 'inline-flex';
+    var sn = document.getElementById('btnSnapOcrCam'); if (sn) sn.style.display = 'none';
+    var st = document.getElementById('btnStopOcrCam'); if (st) st.style.display = 'none';
+    if (state.ocrImage) {
+      document.getElementById('ocrCanvas').style.display = 'block';
+      document.getElementById('ocrPh').style.display = 'none';
+    } else {
+      document.getElementById('ocrCanvas').style.display = 'none';
+      document.getElementById('ocrPh').style.display = 'block';
+    }
+  }
+  function startOcrCam() {
+    var md = safeGetMediaDevices();
+    if (!md) {
+      document.getElementById('ocrStatusText').textContent = '로컬 파일(file://)이나 보안 제한 환경에서는 라이브 카메라가 제한됩니다. 모바일에서는 [📸 카메라 촬영] 버튼을 이용해 주세요.';
+      showToast('[📸 카메라 촬영] 버튼을 이용해 주세요.');
+      return;
+    }
+    stopOcrCam();
+    var myToken = ++state.ocrCamToken;
+    document.getElementById('ocrStatusText').textContent = '카메라 연결 중...';
+    requestRearCamera(md).then(function (st) {
+      if (myToken !== state.ocrCamToken || state.activeTab !== 'ocr') {
+        try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+        return Promise.reject(new Error('__cancelled__'));
+      }
+      state.ocrStream = st;
+      var v = document.getElementById('ocrVideo'); v.srcObject = st; v.style.display = 'block';
+      document.getElementById('ocrCanvas').style.display = 'none';
+      document.getElementById('ocrPh').style.display = 'none';
+      document.getElementById('btnStartOcrCam').style.display = 'none';
+      document.getElementById('btnSnapOcrCam').style.display = 'inline-flex';
+      document.getElementById('btnStopOcrCam').style.display = 'inline-flex';
+      return v.play();
+    }).then(function () {
+      if (myToken !== state.ocrCamToken) return;
+      document.getElementById('ocrStatusText').textContent = '명함을 화면에 맞추고 [📷 촬영하기]를 눌러주세요.';
+    }).catch(function (e) {
+      if (e && e.message === '__cancelled__') return;
+      document.getElementById('ocrStatusText').textContent = '라이브 카메라 실패: ' + (e && e.message ? e.message : '권한 확인 필요') + ' → [📸 카메라 촬영]을 이용해 주세요.';
+    });
+  }
+  function cleanApiKey(k) { return String(k || '').replace(/[\s\u200B-\u200D\uFEFF"']/g, ''); }
+  function getGeminiKey() { return cleanApiKey(safeStorageGet(GEMINI_KEY_STORAGE)); }
+  function getAccessCode() { return String(safeStorageGet(ACCESS_CODE_STORAGE) || '').trim(); }
+  function getGeminiModel() { return String(safeStorageGet(GEMINI_MODEL_STORAGE) || 'gemini-2.5-flash').trim() || 'gemini-2.5-flash'; }
+  function useBestTess() { var v = safeStorageGet(TESS_BEST_STORAGE); return v === null ? true : v !== '0'; }
+  function hasAiEngine() { return Boolean(state.serverAiReady || getGeminiKey()); }
+  function setOcrStatus(msg, tone) {
+    var el = document.getElementById('ocrStatusText');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'note' + (tone === 'err' ? ' err' : (tone === 'ok' ? ' ok' : ''));
+  }
+  function syncOcrEngineUi() {
+    var hasPersonalKey = Boolean(getGeminiKey());
+    var hasServer = Boolean(state.serverAiReady);
+    var hasAi = hasServer || hasPersonalKey;
+    var badge = document.getElementById('aiModeBadge');
+    if (badge) {
+      if (hasServer) {
+        badge.textContent = (state.serverNeedsCode && !getAccessCode()) ? '🔒 공용 AI (코드 필요)' : '✨ 공용 AI 정밀 ON';
+      } else {
+        badge.textContent = hasPersonalKey ? '✨ Gemini AI 정밀 ON' : '🔍 기본 내장 OCR';
+      }
+      badge.classList.toggle('on', hasAi);
+    }
+    var srvWrap = document.getElementById('serverAccessWrap');
+    if (srvWrap) srvWrap.style.display = hasServer ? 'block' : 'none';
+    var codeRow = document.getElementById('accessCodeRow');
+    if (codeRow) codeRow.style.display = (hasServer && state.serverNeedsCode) ? 'flex' : 'none';
+    var codeInp = document.getElementById('accessCodeInput');
+    if (codeInp && !codeInp.value && getAccessCode()) codeInp.value = getAccessCode();
+
+    var runBtn = document.getElementById('btnRunOcr');
+    if (runBtn) runBtn.textContent = hasAi ? '✨ AI 정밀 추출' : '✨ 정밀 OCR 추출';
+    var localBtn = document.getElementById('btnRunLocalOcr');
+    if (localBtn) {
+      localBtn.style.display = hasAi ? 'inline-flex' : 'none';
+      localBtn.disabled = !state.ocrImage || state.ocrBusy;
+    }
+    var keyInp = document.getElementById('geminiKeyInput');
+    if (keyInp && !keyInp.value && hasPersonalKey) keyInp.value = getGeminiKey();
+    var sel = document.getElementById('geminiModelSelect');
+    if (sel) sel.value = getGeminiModel();
+    var chk = document.getElementById('chkBestTess');
+    if (chk) chk.checked = useBestTess();
+  }
+  function probeServerAiProxy() {
+    if (!window.location || (window.location.protocol !== 'https:' && window.location.protocol !== 'http:')) return;
+    if (typeof fetch !== 'function') return;
+    fetch(SERVER_OCR_ENDPOINT).then(function (res) {
+      if (!res.ok) return null;
+      return res.json().catch(function () { return null; });
+    }).then(function (info) {
+      if (info && info.ok && info.proxyEnabled) {
+        state.serverAiReady = true;
+        state.serverNeedsCode = Boolean(info.requiresAccessCode);
+        syncOcrEngineUi();
+      }
+    }).catch(function () {});
+  }
+  function setOcrActionButtons(enabled) {
+    ['btnRotateOcr','btnEnhanceOcr','btnRunOcr','btnRunLocalOcr'].forEach(function (i) {
+      var el = document.getElementById(i); if (el) el.disabled = !enabled;
+    });
+  }
+  function snapOcrCam() {
+    var v = document.getElementById('ocrVideo');
+    if (!v || !v.videoWidth || !v.videoHeight) { showToast('카메라 화면 준비 중입니다.'); return; }
+    var tc = document.createElement('canvas');
+    tc.width = v.videoWidth; tc.height = v.videoHeight;
+    tc.getContext('2d').drawImage(v, 0, 0);
+    var img = new Image();
+    img.onload = function () {
+      clearOcrObjectUrl();
+      state.ocrImage = img; state.ocrRotation = 0; state.ocrEnhanced = false;
+      stopOcrCam();
+      drawOcr();
+      setOcrActionButtons(true);
+      setOcrStatus('촬영 완료! [' + (hasAiEngine() ? '✨ AI 정밀 추출' : '✨ 정밀 OCR 추출') + ']을 눌러주세요.', '');
+    };
+    img.src = tc.toDataURL('image/jpeg', 0.94);
+  }
+  function handleOcrFile(file) {
+    if (!file) return;
+    stopOcrCam();
+    setOcrStatus('명함 이미지 불러오는 중...', '');
+    loadImageFromFile(file, function (img, objUrl) {
+      clearOcrObjectUrl();
+      state.ocrObjectUrl = objUrl || '';
+      state.ocrImage = img; state.ocrRotation = 0; state.ocrEnhanced = false;
+      drawOcr();
+      setOcrActionButtons(true);
+      setOcrStatus('이미지 준비 완료! 필요 시 회전·선명 보정 후 [' + (hasAiEngine() ? '✨ AI 정밀 추출' : '✨ 정밀 OCR 추출') + ']을 눌러주세요.', '');
+    }, function (msg) {
+      document.getElementById('ocrStatusText').textContent = msg;
+      showToast(msg);
+    });
+  }
+  function enhanceCanvasForOcr(ctx, w, h) {
+    var id = ctx.getImageData(0, 0, w, h), d = id.data, n = w * h;
+    var gray = new Uint8Array(n), hist = new Int32Array(256);
+    for (var i = 0, p = 0; i < n; i++, p += 4) {
+      var g = Math.round(0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]);
+      gray[i] = g; hist[g]++;
+    }
+    var loCut = Math.floor(n * 0.02), hiCut = Math.floor(n * 0.98), acc = 0, lo = 0, hi = 255;
+    for (var b1 = 0; b1 < 256; b1++) { acc += hist[b1]; if (acc >= loCut) { lo = b1; break; } }
+    acc = 0;
+    for (var b2 = 0; b2 < 256; b2++) { acc += hist[b2]; if (acc >= hiCut) { hi = b2; break; } }
+    var span = Math.max(20, hi - lo), norm = new Uint8Array(n);
+    for (var j = 0; j < n; j++) {
+      var v = Math.round((gray[j] - lo) * 255 / span);
+      norm[j] = v < 0 ? 0 : (v > 255 ? 255 : v);
+    }
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        var idx = y * w + x, c = norm[idx], out = c;
+        if (x > 0 && x < w - 1 && y > 0 && y < h - 1) {
+          var nb = (norm[idx - 1] + norm[idx + 1] + norm[idx - w] + norm[idx + w]) * 0.25;
+          out = Math.round(c + (c - nb) * 0.75);
+          if (out < 0) out = 0; else if (out > 255) out = 255;
+        }
+        var o = idx * 4;
+        d[o] = d[o + 1] = d[o + 2] = out;
+      }
+    }
+    ctx.putImageData(id, 0, 0);
+  }
+  function renderOcrToCanvas(cv, maxDim, doEnhance) {
+    var img = state.ocrImage;
+    if (!img || !cv) return false;
+    var rot = ((state.ocrRotation % 360) + 360) % 360, w = img.width, h = img.height, mx = maxDim || 2200;
+    if (Math.max(w, h) > mx) { var sc = mx / Math.max(w, h); w = Math.round(w * sc); h = Math.round(h * sc); }
+    cv.width = (rot === 90 || rot === 270) ? h : w; cv.height = (rot === 90 || rot === 270) ? w : h;
+    var ctx = cv.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.save(); ctx.translate(cv.width / 2, cv.height / 2); ctx.rotate(rot * Math.PI / 180); ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore();
+    if (doEnhance) enhanceCanvasForOcr(ctx, cv.width, cv.height);
+    return true;
+  }
+  function drawOcr() {
+    var img = state.ocrImage, cv = document.getElementById('ocrCanvas'), ph = document.getElementById('ocrPh');
+    if (!img) { cv.style.display = 'none'; ph.style.display = 'block'; return; }
+    renderOcrToCanvas(cv, 2200, state.ocrEnhanced);
+    cv.style.display = 'block'; ph.style.display = 'none';
+  }
+  function showOcrCardPreview(card, label) {
+    renderPreview('ocrParsedPreview', card, label || 'OCR',
+      function () { addCard(card, 'ocr', { savedToast: 'OCR 명함이 저장되었습니다.' }); switchTab('wallet'); },
+      function () { fillForm(Object.assign({}, card, { source: 'ocr' }), false); switchTab('manual'); }
+    );
+  }
+  function parseOcr(txt) {
+    showOcrCardPreview(parseBusinessCardText(txt), 'OCR');
+  }
+  function extractJsonObject(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return null;
+    s = s.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+    try { return JSON.parse(s); } catch (e) {}
+    var st = s.indexOf('{'), en = s.lastIndexOf('}');
+    if (st >= 0 && en > st) {
+      try { return JSON.parse(s.slice(st, en + 1)); } catch (e2) {}
+    }
+    return null;
+  }
+  function normalizeAiCard(obj) {
+    if (!obj || typeof obj !== 'object') return null;
+    return {
+      name: String(obj.name || '').replace(/^([가-힣])\s+([가-힣])(?:\s+([가-힣]))?(?:\s+([가-힣]))?$/, '$1$2$3$4').trim(),
+      company: String(obj.company || '').trim(),
+      department: String(obj.department || '').trim(),
+      title: String(obj.title || '').trim(),
+      mobile: formatPhoneDisplay(obj.mobile || ''),
+      tel: formatPhoneDisplay(obj.tel || ''),
+      dir: formatPhoneDisplay(obj.dir || ''),
+      fax: formatPhoneDisplay(obj.fax || ''),
+      email: String(obj.email || '').trim(),
+      website: String(obj.website || '').trim(),
+      address: String(obj.address || '').trim(),
+      tags: [],
+      memo: ''
+    };
+  }
+  function extractGeminiText(body) {
+    var cand = body && body.candidates && body.candidates[0];
+    if (!cand) {
+      var br = body && body.promptFeedback && body.promptFeedback.blockReason;
+      if (br) throw new Error('안전 정책으로 차단됨 (' + br + ')');
+      return '';
+    }
+    var parts = (cand.content && Array.isArray(cand.content.parts)) ? cand.content.parts : [];
+    var nonThought = parts.filter(function (p) { return p && !p.thought && typeof p.text === 'string' && p.text.trim(); });
+    if (nonThought.length) {
+      for (var i = nonThought.length - 1; i >= 0; i--) {
+        if (nonThought[i].text.indexOf('{') >= 0) return nonThought[i].text;
+      }
+      return nonThought.map(function (p) { return p.text; }).join('\n');
+    }
+    var anyText = parts.filter(function (p) { return p && typeof p.text === 'string' && p.text.trim(); });
+    return anyText.length ? anyText[anyText.length - 1].text : '';
+  }
+  function discoverGeminiFlashModels(apiKey) {
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey);
+    return fetch(url).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (body) {
+        if (!res.ok) {
+          var em = (body && body.error && body.error.message) ? body.error.message : ('HTTP ' + res.status);
+          var err = new Error(em); err.status = res.status; throw err;
+        }
+        var models = Array.isArray(body.models) ? body.models : [];
+        var flash = [];
+        models.forEach(function (m) {
+          var name = String(m.name || '').replace(/^models\//, '');
+          var methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+          if (methods.indexOf('generateContent') >= 0 && /gemini/i.test(name) && !/embedding|imagen|veo|tts|audio|live|aqa/i.test(name)) {
+            flash.push(name);
+          }
+        });
+        flash.sort(function (a, b) {
+          var score = function (n) {
+            if (/^gemini-2\.5-flash$/.test(n)) return 0;
+            if (/^gemini-2\.5-flash-lite/.test(n)) return 1;
+            if (/^gemini-2\.0-flash$/.test(n)) return 2;
+            if (/flash/i.test(n) && !/exp|thinking/i.test(n)) return 3;
+            if (/flash/i.test(n)) return 4;
+            return 5;
+          };
+          return score(a) - score(b);
+        });
+        return flash;
+      });
+    });
+  }
+  function testGeminiKey() {
+    var raw = document.getElementById('geminiKeyInput').value;
+    var key = cleanApiKey(raw) || getGeminiKey();
+    var box = document.getElementById('aiTestStatus');
+    box.style.display = 'block';
+    if (!key) {
+      box.className = 'note err';
+      box.textContent = 'API 키를 먼저 입력해 주세요.';
+      return;
+    }
+    box.className = 'note';
+    box.textContent = 'Google Gemini 서버에 연결 확인 중...';
+    discoverGeminiFlashModels(key).then(function (list) {
+      safeStorageSet(GEMINI_KEY_STORAGE, key);
+      if (list.length) {
+        var sel = document.getElementById('geminiModelSelect');
+        var cur = sel.value;
+        if (list.indexOf(cur) < 0) {
+          var best = list[0];
+          var hasOpt = false;
+          for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === best) { hasOpt = true; break; }
+          if (!hasOpt) {
+            var opt = document.createElement('option'); opt.value = best; opt.textContent = best + ' (자동 감지)';
+            sel.insertBefore(opt, sel.firstChild);
+          }
+          sel.value = best;
+          safeStorageSet(GEMINI_MODEL_STORAGE, best);
+        }
+        syncOcrEngineUi();
+        box.className = 'note ok';
+        box.textContent = '✅ 연결 성공! 사용 모델: ' + getGeminiModel() + ' (지원 모델 ' + list.length + '개 확인)';
+        showToast('API 키 연결 성공!');
+      } else {
+        box.className = 'note err';
+        box.textContent = '연결은 되었으나 사용 가능한 Gemini 모델을 찾지 못했습니다.';
+      }
+    }).catch(function (e) {
+      var msg = (e && e.message) ? e.message : '네트워크 오류';
+      if (/failed to fetch|networkerror|load failed/i.test(msg)) msg = '네트워크 연결 실패 (인터넷 상태·광고 차단기·방화벽 확인)';
+      box.className = 'note err';
+      box.textContent = '❌ 연결 실패: ' + msg;
+    });
+  }
+  function callGeminiModel(apiKey, model, prompt, b64, useJsonMime) {
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
+    var genCfg = { temperature: 0 };
+    if (useJsonMime) genCfg.responseMimeType = 'application/json';
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: 'image/jpeg', data: b64 } }] }],
+        generationConfig: genCfg
+      })
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (body) {
+        if (!res.ok) {
+          var rawMsg = (body && body.error && body.error.message) ? body.error.message : ('HTTP ' + res.status);
+          var err = new Error(rawMsg);
+          err.status = res.status;
+          throw err;
+        }
+        return body;
+      });
+    });
+  }
+  function runGeminiOcr() {
+    var apiKey = getGeminiKey(), preferredModel = getGeminiModel();
+    var pw = document.getElementById('ocrProgressWrap'), pf = document.getElementById('ocrProgressFill'), pt = document.getElementById('ocrProgressText');
+    pw.classList.add('show'); pf.style.width = '20%'; pt.textContent = '명함 이미지 최적화 중...';
+    setOcrStatus('Gemini AI로 명함을 분석하고 있습니다...', '');
+    var workCv = document.createElement('canvas');
+    renderOcrToCanvas(workCv, 1600, false);
+    var dataUrl = '';
+    try { dataUrl = workCv.toDataURL('image/jpeg', 0.85); } catch (e) { return Promise.reject(new Error('이미지 인코딩 실패: ' + e.message)); }
+    var b64 = (dataUrl.split(',')[1] || '').trim();
+    if (!b64) return Promise.reject(new Error('이미지 데이터가 비어 있습니다. 사진을 다시 선택해 주세요.'));
+    var prompt = [
+      '이 이미지는 한국 또는 영문 명함 사진입니다. 사진에 실제로 보이는 정보만 정확히 읽어 JSON 객체만 반환하세요.',
+      '규칙:',
+      '1. 보이지 않는 항목은 빈 문자열("")로 두고 절대 추측하지 마세요.',
+      '2. 한글 성명에 글자 사이 공백(예: "김 충 호")이 있으면 공백을 제거("김충호")하세요.',
+      '3. 전화번호는 용도에 맞게 구분하세요: mobile(휴대전화/010), tel(대표/회사 전화), dir(직통전화), fax(팩스).',
+      '4. address는 도로명/지번 주소를 누락 없이 깔끔하게 적으세요.',
+      '5. rawText에는 명함에서 읽은 전체 텍스트를 줄바꿈(\\n)으로 정리해 넣으세요.',
+      'JSON 키: {"name":"","company":"","department":"","title":"","mobile":"","tel":"","dir":"","fax":"","email":"","website":"","address":"","rawText":""}'
+    ].join('\n');
+
+    var candidates = [preferredModel, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash'];
+    var queue = [];
+    candidates.forEach(function (m) { if (m && queue.indexOf(m) < 0) queue.push(m); });
+
+    function tryQueue(list, idx, triedDiscovery) {
+      if (idx >= list.length) {
+        if (!triedDiscovery) {
+          pt.textContent = '사용 가능한 최신 Gemini 모델 자동 탐색 중...';
+          return discoverGeminiFlashModels(apiKey).then(function (live) {
+            var extra = live.filter(function (m) { return list.indexOf(m) < 0; });
+            if (!extra.length) throw new Error('사용 가능한 Gemini 모델이 없거나 무료 한도를 초과했습니다.');
+            return tryQueue(extra, 0, true);
+          });
+        }
+        return Promise.reject(new Error('모든 Gemini 모델 호출에 실패했습니다.'));
+      }
+      var m = list[idx];
+      pf.style.width = Math.min(80, 35 + idx * 10) + '%';
+      pt.textContent = 'Gemini AI(' + m + ') 분석 중...';
+      return callGeminiModel(apiKey, m, prompt, b64, true).then(function (body) {
+        return { model: m, body: body };
+      }).catch(function (err) {
+        var st = err && err.status;
+        var em = String(err && err.message || '');
+        // If responseMimeType rejected (400 mentioning mime/json), retry same model without mime
+        if (st === 400 && /mime|json|response_mime/i.test(em)) {
+          return callGeminiModel(apiKey, m, prompt, b64, false).then(function (body) {
+            return { model: m, body: body };
+          });
+        }
+        // Auth/key errors: stop immediately and report clearly
+        if (st === 401 || st === 403 || (st === 400 && /api[\s_]?key|invalid|expired|permission/i.test(em))) {
+          throw new Error('API 키 오류(HTTP ' + st + '): ' + em + ' — [⚙️ OCR 엔진 설정]에서 키를 확인하거나 [🧪 연결 테스트]를 눌러주세요.');
+        }
+        // Model not found / quota / overloaded: fallback to next model
+        if (st === 404 || st === 429 || st === 503 || st === 500) {
+          return tryQueue(list, idx + 1, triedDiscovery).catch(function (nextErr) {
+            if (st === 429 && nextErr && /모든 Gemini|사용 가능한/.test(nextErr.message)) {
+              throw new Error('무료 API 요청 한도 초과(HTTP 429): ' + em + ' — 잠시 후 다시 시도하거나 [🔍 기본 OCR]을 이용해 주세요.');
+            }
+            throw nextErr;
+          });
+        }
+        if (/failed to fetch|networkerror|load failed/i.test(em)) {
+          throw new Error('네트워크 연결 실패 — 인터넷 연결을 확인하거나 [🔍 기본 OCR]을 사용해 주세요.');
+        }
+        throw err;
+      });
+    }
+
+    return tryQueue(queue, 0, false).then(function (res) {
+      pf.style.width = '92%';
+      var txt = extractGeminiText(res.body);
+      var obj = extractJsonObject(txt);
+      var card = null, rawText = '';
+      if (obj) {
+        card = normalizeAiCard(obj);
+        rawText = String(obj.rawText || '').trim() || [card.company, card.department, card.title, card.name, card.mobile, card.tel, card.dir, card.fax, card.email, card.website, card.address].filter(Boolean).join('\n');
+      } else if (txt) {
+        rawText = txt.trim();
+        card = parseBusinessCardText(rawText);
+      } else {
+        throw new Error('AI가 빈 응답을 반환했습니다. 명함이 더 선명하게 보이도록 다시 촬영해 주세요.');
+      }
+      if (res.model !== preferredModel) {
+        safeStorageSet(GEMINI_MODEL_STORAGE, res.model);
+        syncOcrEngineUi();
+      }
+      document.getElementById('ocrTextArea').value = rawText;
+      pf.style.width = '100%';
+      pt.textContent = '✨ AI 정밀 인식 완료 (' + res.model + ')';
+      setOcrStatus('AI 정밀 인식이 완료되었습니다 (' + res.model + '). 아래 결과를 확인 후 저장해 주세요.', 'ok');
+      showOcrCardPreview(card, 'Gemini AI');
+    });
+  }
+  function runLocalTesseractOcr() {
+    var pw = document.getElementById('ocrProgressWrap'), pf = document.getElementById('ocrProgressFill'), pt = document.getElementById('ocrProgressText');
+    var bestMode = useBestTess();
+    pw.classList.add('show'); pf.style.width = '8%'; pt.textContent = 'Tesseract.js 엔진 로드 중...';
+    var workCv = document.createElement('canvas');
+    renderOcrToCanvas(workCv, 2200, true);
+    return loadLazyScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', function () { return Boolean(window.Tesseract && (window.Tesseract.createWorker || window.Tesseract.recognize)); }).then(function () {
+      var logger = function (m) {
+        if (m && typeof m.progress === 'number') {
+          var pct = Math.max(10, Math.round(m.progress * 100));
+          pf.style.width = pct + '%';
+          pt.textContent = (m.status || '인식 중') + ' (' + pct + '%)';
+        }
+      };
+      var recognizeWith = function (useBest) {
+        if (typeof window.Tesseract.createWorker !== 'function') {
+          return window.Tesseract.recognize(workCv, 'kor+eng', { logger: logger });
+        }
+        var opts = { logger: logger };
+        if (useBest) opts.langPath = 'https://tessdata.projectnaptha.com/4.0.0_best';
+        pt.textContent = useBest ? '고정밀 한글 모델(tessdata_best) 로드 중...' : '기본 한글 모델 로드 중...';
+        return window.Tesseract.createWorker('kor+eng', 1, opts).then(function (worker) {
+          return Promise.resolve().then(function () {
+            if (typeof worker.setParameters === 'function') {
+              return worker.setParameters({ preserve_interword_spaces: '1' }).catch(function () {});
+            }
+          }).then(function () {
+            return worker.recognize(workCv);
+          }).then(function (res) {
+            try { worker.terminate(); } catch (e) {}
+            return res;
+          }, function (err) {
+            try { worker.terminate(); } catch (e) {}
+            throw err;
+          });
+        });
+      };
+      return recognizeWith(bestMode).catch(function (err) {
+        if (bestMode) return recognizeWith(false);
+        throw err;
+      });
+    }).then(function (res) {
+      var txt = (res && res.data && res.data.text) ? res.data.text.trim() : '';
+      document.getElementById('ocrTextArea').value = txt;
+      pf.style.width = '100%';
+      pt.textContent = '완료' + (bestMode ? ' (고정밀 모델)' : '');
+      document.getElementById('ocrStatusText').textContent = txt ? 'OCR 추출 완료! 오타가 있으면 텍스트를 수정한 뒤 [자동 분류]를 눌러주세요.' : '글자를 찾지 못했습니다. 밝은 곳에서 정면으로 다시 촬영하거나 AI 정밀 인식을 설정해 보세요.';
+      parseOcr(txt);
+    });
+  }
+  function runServerProxyOcr() {
+    var pw = document.getElementById('ocrProgressWrap'), pf = document.getElementById('ocrProgressFill'), pt = document.getElementById('ocrProgressText');
+    pw.classList.add('show'); pf.style.width = '25%'; pt.textContent = '공용 AI 서버로 명함 정밀 분석 중...';
+    setOcrStatus('공용 AI 엔진으로 명함을 분석하고 있습니다...', '');
+    var workCv = document.createElement('canvas');
+    renderOcrToCanvas(workCv, 1600, false);
+    var dataUrl = '';
+    try { dataUrl = workCv.toDataURL('image/jpeg', 0.85); } catch (e) { return Promise.reject(new Error('이미지 인코딩 실패: ' + e.message)); }
+    var b64 = (dataUrl.split(',')[1] || '').trim();
+    if (!b64) return Promise.reject(new Error('이미지 데이터가 비어 있습니다. 사진을 다시 선택해 주세요.'));
+    var headers = { 'Content-Type': 'application/json' };
+    var code = getAccessCode();
+    if (code) headers['X-Access-Code'] = code;
+    pf.style.width = '55%';
+    return fetch(SERVER_OCR_ENDPOINT, {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify({ imageBase64: b64, mimeType: 'image/jpeg', model: getGeminiModel() })
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (body) {
+        if (!res.ok || !body.ok) {
+          if (res.status === 401 && body.codeRequired) {
+            state.serverNeedsCode = true;
+            syncOcrEngineUi();
+            var box = document.getElementById('aiSettingsBox'); if (box) box.open = true;
+            throw new Error('이용 코드가 필요합니다. 위 [⚙️ OCR 엔진 설정]에 관리자 코드를 입력해 주세요.');
+          }
+          throw new Error((body && body.error) ? body.error : ('서버 오류 HTTP ' + res.status));
+        }
+        return body;
+      });
+    }).then(function (body) {
+      pf.style.width = '92%';
+      var obj = body.data;
+      var card = null, rawText = '';
+      if (obj) {
+        card = normalizeAiCard(obj);
+        rawText = String(obj.rawText || '').trim() || [card.company, card.department, card.title, card.name, card.mobile, card.tel, card.dir, card.fax, card.email, card.website, card.address].filter(Boolean).join('\n');
+      } else if (body.rawText) {
+        rawText = String(body.rawText).trim();
+        card = parseBusinessCardText(rawText);
+      } else {
+        throw new Error('AI가 빈 응답을 반환했습니다.');
+      }
+      document.getElementById('ocrTextArea').value = rawText;
+      pf.style.width = '100%';
+      pt.textContent = '✨ 공용 AI 정밀 인식 완료 (' + (body.model || 'Gemini') + ')';
+      setOcrStatus('공용 AI 정밀 인식이 완료되었습니다. 아래 결과를 확인 후 저장해 주세요.', 'ok');
+      showOcrCardPreview(card, '공용 AI');
+    });
+  }
+  function executeOcr(forceLocal) {
+    if (state.ocrBusy || !state.ocrImage) return;
+    state.ocrBusy = true;
+    setOcrActionButtons(false);
+    var useServer = !forceLocal && state.serverAiReady;
+    var usePersonalAi = !forceLocal && !useServer && Boolean(getGeminiKey());
+    var useAi = useServer || usePersonalAi;
+    var job = useServer ? runServerProxyOcr() : (usePersonalAi ? runGeminiOcr() : runLocalTesseractOcr());
+    job.catch(function (e) {
+      var msg = (e && e.message) ? e.message : '수동 입력 또는 재시도 필요';
+      document.getElementById('ocrProgressText').textContent = (useAi ? 'AI 인식 오류: ' : 'OCR 오류: ') + msg;
+      setOcrStatus((useAi ? '❌ AI 인식 실패: ' : '❌ OCR 실패: ') + msg, 'err');
+      showToast(useAi ? 'AI 인식 오류 — 아래 안내 문구를 확인해 주세요.' : 'OCR 인식 실패');
+    }).then(function () {
+      state.ocrBusy = false;
+      if (state.ocrImage) setOcrActionButtons(true);
+    });
+  }
+
+  function bind() {
+    document.querySelectorAll('.tab-btn').forEach(function (b) { b.addEventListener('click', function () { switchTab(this.getAttribute('data-tab')); }); });
+    document.getElementById('searchInput').addEventListener('input', function () { state.search = this.value; renderWallet(); });
+    document.getElementById('btnGoAdd').addEventListener('click', function () { resetForm(); switchTab('manual'); });
+    document.querySelectorAll('.chip[data-filter]').forEach(function (ch) {
+      ch.addEventListener('click', function () { state.filter = this.getAttribute('data-filter'); document.querySelectorAll('.chip[data-filter]').forEach(function (x) { x.classList.remove('active'); }); this.classList.add('active'); renderWallet(); });
+    });
+    document.getElementById('btnShareApp').addEventListener('click', openShareAppModal);
+    document.getElementById('btnCloseShareApp').addEventListener('click', function () { document.getElementById('shareAppModal').classList.remove('show'); });
+    document.getElementById('shareAppModal').addEventListener('click', function (e) { if (e.target === this) this.classList.remove('show'); });
+    document.getElementById('btnDismissInApp').addEventListener('click', function () { document.getElementById('inAppBanner').classList.remove('show'); });
+    document.getElementById('btnCopyAppUrlBanner').addEventListener('click', function () { copyText(window.location ? window.location.href : '', '앱 주소가 복사되었습니다. 크롬/Safari 주소창에 붙여넣으세요.'); });
+    document.getElementById('btnExportAllVcf').addEventListener('click', exportAllVcf);
+    document.getElementById('btnExportJson').addEventListener('click', function () { downloadBlob(JSON.stringify(state.cards, null, 2), 'smart-cards-v2.json', 'application/json;charset=utf-8'); });
+    document.getElementById('importJsonInput').addEventListener('change', function () {
+      var f = this.files && this.files[0]; if (!f) return;
+      var rd = new FileReader(); rd.onload = function (ev) {
+        try {
+          var arr = JSON.parse(ev.target.result);
+          if (!Array.isArray(arr)) throw 1;
+          var parsed = arr.map(sanitizeCard).filter(Boolean);
+          var applyImport = function () {
+            state.cards = parsed; saveCards(); renderWallet();
+            showToast(state.cards.length + '건 복원 완료');
+          };
+          if (state.cards.length > 0) {
+            openConfirm('JSON 복원 확인', '기존 명함 ' + state.cards.length + '건을 ' + parsed.length + '건으로 덮어쓸까요?', '복원', 'btn-primary', applyImport);
+          } else {
+            applyImport();
+          }
+        } catch (e) { showToast('JSON 형식 오류'); }
+      };
+      rd.readAsText(f); this.value = '';
+    });
+    document.getElementById('btnExportCsv').addEventListener('click', function () {
+      var q = function (v) {
+        var s = String(v == null ? '' : v);
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return '"' + s.replace(/"/g, '""') + '"';
+      };
+      var rs = [['성명','회사','부서','직급','휴대전화','대표전화','직통전화','팩스','이메일','웹사이트','주소','태그','메모'].map(q).join(',')];
+      state.cards.forEach(function (c) { rs.push([c.name,c.company,c.department,c.title,c.mobile,c.tel,c.dir,c.fax,c.email,c.website,c.address,(c.tags||[]).join(', '),c.memo].map(q).join(',')); });
+      downloadBlob('\uFEFF' + rs.join('\r\n'), 'smart-cards-v2.csv', 'text/csv;charset=utf-8;');
+    });
+    document.getElementById('btnDedupeCards').addEventListener('click', function () {
+      var rm = deduplicateCards(); showToast(rm > 0 ? '중복 명함 ' + rm + '건을 정리했어요.' : '중복된 명함이 없습니다.');
+    });
+
+    // QR
+    document.getElementById('btnStartQrCam').addEventListener('click', startQrCam);
+    document.getElementById('btnStopQrCam').addEventListener('click', stopQrCam);
+    document.getElementById('qrCameraInput').addEventListener('change', function () {
+      var f = this.files && this.files[0]; this.value = ''; handleQrFile(f);
+    });
+    document.getElementById('qrFileInput').addEventListener('change', function () {
+      var f = this.files && this.files[0]; this.value = ''; handleQrFile(f);
+    });
+    document.getElementById('btnSampleQr').addEventListener('click', function () { handleQr(SAMPLE_VCARD); });
+    document.getElementById('btnParseQrText').addEventListener('click', function () { handleQr(document.getElementById('qrManualText').value); });
+    document.getElementById('btnClearQr').addEventListener('click', function () { document.getElementById('qrManualText').value = ''; document.getElementById('qrResultContainer').innerHTML = ''; });
+
+    // OCR Settings & Actions
+    document.getElementById('btnSaveAccessCode').addEventListener('click', function () {
+      var c = document.getElementById('accessCodeInput').value.trim();
+      safeStorageSet(ACCESS_CODE_STORAGE, c);
+      syncOcrEngineUi();
+      showToast(c ? '이용 코드가 저장되었습니다.' : '이용 코드가 지워졌습니다.');
+    });
+    document.getElementById('btnSaveGeminiKey').addEventListener('click', function () {
+      var k = cleanApiKey(document.getElementById('geminiKeyInput').value);
+      if (!k) { showToast('API 키를 입력해 주세요.'); return; }
+      document.getElementById('geminiKeyInput').value = k;
+      safeStorageSet(GEMINI_KEY_STORAGE, k);
+      safeStorageSet(GEMINI_MODEL_STORAGE, document.getElementById('geminiModelSelect').value);
+      syncOcrEngineUi();
+      if (k.indexOf('AIza') !== 0) {
+        showToast('저장 완료 (참고: Gemini 키는 보통 AIza로 시작합니다. 연결 테스트를 눌러 확인해 보세요)');
+      } else {
+        testGeminiKey();
+      }
+    });
+    document.getElementById('btnTestGeminiKey').addEventListener('click', testGeminiKey);
+    document.getElementById('btnClearGeminiKey').addEventListener('click', function () {
+      safeStorageRemove(GEMINI_KEY_STORAGE);
+      document.getElementById('geminiKeyInput').value = '';
+      var tb = document.getElementById('aiTestStatus'); if (tb) tb.style.display = 'none';
+      syncOcrEngineUi();
+      setOcrStatus('API 키가 삭제되어 기본 내장 OCR 모드로 전환되었습니다.', '');
+      showToast('API 키가 삭제되었습니다. 기본 OCR 모드로 전환됩니다.');
+    });
+    document.getElementById('geminiModelSelect').addEventListener('change', function () {
+      safeStorageSet(GEMINI_MODEL_STORAGE, this.value);
+      showToast('AI 모델 변경: ' + this.value);
+    });
+    document.getElementById('chkBestTess').addEventListener('change', function () {
+      safeStorageSet(TESS_BEST_STORAGE, this.checked ? '1' : '0');
+    });
+    document.getElementById('ocrCameraInput').addEventListener('change', function () {
+      var f = this.files && this.files[0]; this.value = ''; handleOcrFile(f);
+    });
+    document.getElementById('ocrFileInput').addEventListener('change', function () {
+      var f = this.files && this.files[0]; this.value = ''; handleOcrFile(f);
+    });
+    document.getElementById('btnStartOcrCam').addEventListener('click', startOcrCam);
+    document.getElementById('btnSnapOcrCam').addEventListener('click', snapOcrCam);
+    document.getElementById('btnStopOcrCam').addEventListener('click', stopOcrCam);
+    document.getElementById('btnRotateOcr').addEventListener('click', function () { state.ocrRotation = (state.ocrRotation + 90) % 360; drawOcr(); });
+    document.getElementById('btnEnhanceOcr').addEventListener('click', function () { state.ocrEnhanced = !state.ocrEnhanced; drawOcr(); });
+    document.getElementById('btnRunOcr').addEventListener('click', function () { executeOcr(false); });
+    document.getElementById('btnRunLocalOcr').addEventListener('click', function () { executeOcr(true); });
+    document.getElementById('btnSampleOcr').addEventListener('click', function () { document.getElementById('ocrTextArea').value = SAMPLE_TEXT; parseOcr(SAMPLE_TEXT); });
+    document.getElementById('btnParseOcrText').addEventListener('click', function () { parseOcr(document.getElementById('ocrTextArea').value); });
+    document.getElementById('btnClearOcr').addEventListener('click', function () {
+      stopOcrCam();
+      clearOcrObjectUrl();
+      state.ocrImage = null; state.ocrRotation = 0; state.ocrEnhanced = false; drawOcr();
+      setOcrActionButtons(false);
+      document.getElementById('ocrProgressWrap').classList.remove('show');
+      document.getElementById('ocrProgressFill').style.width = '0%';
+      document.getElementById('ocrTextArea').value = '';
+      document.getElementById('ocrParsedPreview').innerHTML = '';
+    });
+
+    // Manual
+    document.getElementById('btnManualAutoParse').addEventListener('click', function () {
+      var curId = document.getElementById('editCardId').value;
+      var curSrc = document.getElementById('editCardSource').value || 'manual';
+      var parsed = parseBusinessCardText(document.getElementById('manualPasteBox').value);
+      if (curId) { parsed.id = curId; parsed.source = curSrc; }
+      fillForm(parsed, Boolean(curId));
+      showToast('자동 분류 완료');
+    });
+    document.getElementById('btnManualSample').addEventListener('click', function () { document.getElementById('manualPasteBox').value = SAMPLE_TEXT; fillForm(parseBusinessCardText(SAMPLE_TEXT), false); });
+    document.getElementById('btnManualPasteClear').addEventListener('click', function () { document.getElementById('manualPasteBox').value = ''; });
+    document.getElementById('btnCancelEdit').addEventListener('click', function () { resetForm(); switchTab('wallet'); });
+    document.getElementById('btnResetForm').addEventListener('click', resetForm);
+    document.getElementById('manualForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = document.getElementById('fName').value.trim(); if (!name) { showToast('성명을 입력해 주세요.'); return; }
+      var eid = document.getElementById('editCardId').value;
+      var payload = {
+        name: name, company: document.getElementById('fCompany').value.trim(),
+        department: document.getElementById('fDept').value.trim(), title: document.getElementById('fTitle').value.trim(),
+        mobile: formatPhoneDisplay(document.getElementById('fMobile').value), tel: formatPhoneDisplay(document.getElementById('fTel').value),
+        dir: formatPhoneDisplay(document.getElementById('fDir').value), fax: formatPhoneDisplay(document.getElementById('fFax').value),
+        email: document.getElementById('fEmail').value.trim(), website: document.getElementById('fWebsite').value.trim(),
+        address: document.getElementById('fAddress').value.trim(),
+        tags: document.getElementById('fTags').value.split(',').map(function(t){return t.trim();}).filter(Boolean),
+        memo: document.getElementById('fMemo').value.trim(), source: document.getElementById('editCardSource').value || 'manual'
+      };
+      if (eid) { updateCard(eid, payload); showToast('수정 완료'); } else { addCard(payload, payload.source, { savedToast: '저장 완료' }); }
+      resetForm(); switchTab('wallet');
+    });
+
+    // Modals
+    document.getElementById('btnCloseDetail').addEventListener('click', function () { document.getElementById('detailModal').classList.remove('show'); });
+    document.getElementById('detailModal').addEventListener('click', function (e) { if (e.target === this) this.classList.remove('show'); });
+    document.getElementById('confirmModal').addEventListener('click', function (e) { if (e.target === this) { state.pendingConfirm = null; this.classList.remove('show'); } });
+    document.getElementById('btnCancelConfirm').addEventListener('click', function () { state.pendingConfirm = null; document.getElementById('confirmModal').classList.remove('show'); });
+    document.getElementById('btnDoConfirm').addEventListener('click', function () {
+      var fn = state.pendingConfirm;
+      state.pendingConfirm = null;
+      document.getElementById('confirmModal').classList.remove('show');
+      if (typeof fn === 'function') fn();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' || e.keyCode === 27) {
+        var cm = document.getElementById('confirmModal');
+        if (cm && cm.classList.contains('show')) { state.pendingConfirm = null; cm.classList.remove('show'); return; }
+        var sm = document.getElementById('shareAppModal');
+        if (sm && sm.classList.contains('show')) { sm.classList.remove('show'); return; }
+        var im = document.getElementById('installModal');
+        if (im && im.classList.contains('show')) { im.classList.remove('show'); return; }
+        var dm = document.getElementById('detailModal');
+        if (dm && dm.classList.contains('show')) { dm.classList.remove('show'); }
+      }
+    });
+
+    // Static initial empty buttons
+    var sb0 = document.getElementById('btnLoadSampleToWallet'); if (sb0) sb0.addEventListener('click', function () { addCard(parseBusinessCardText(SAMPLE_TEXT), 'ocr', { savedToast: '예시 명함(김충호)이 저장되었습니다.' }); });
+    var mb0 = document.getElementById('btnEmptyGoManual'); if (mb0) mb0.addEventListener('click', function () { switchTab('manual'); });
+  }
+
+  window.BizCardApp = {
+    parseBusinessCardText: parseBusinessCardText,
+    formatPhoneDisplay: formatPhoneDisplay,
+    parseQrPayload: parseQrPayload,
+    findDuplicateCardIndex: findDuplicateCardIndex,
+    deduplicateCards: deduplicateCards,
+    addCard: addCard,
+    getCards: function () { return state.cards.slice(); },
+    safeStorageGet: safeStorageGet,
+    safeStorageSet: safeStorageSet
+  };
+
+  // PWA Install & Service Worker
+  var deferredInstallPrompt = null;
+  function isStandaloneApp() {
+    try {
+      return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    } catch (e) { return false; }
+  }
+  function setupPwa() {
+    var installBtn = document.getElementById('btnPwaInstall');
+    var installModal = document.getElementById('installModal');
+    var installBody = document.getElementById('installGuideBody');
+    var closeInstall = document.getElementById('btnCloseInstall');
+    if (closeInstall) closeInstall.addEventListener('click', function () { installModal.classList.remove('show'); });
+    if (installModal) installModal.addEventListener('click', function (e) { if (e.target === this) this.classList.remove('show'); });
+
+    if (!isStandaloneApp() && installBtn) {
+      installBtn.classList.add('show');
+    }
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (installBtn && !isStandaloneApp()) installBtn.classList.add('show');
+    });
+    window.addEventListener('appinstalled', function () {
+      deferredInstallPrompt = null;
+      if (installBtn) installBtn.classList.remove('show');
+      showToast('스마트 명함첩 앱이 설치되었습니다!');
+    });
+    if (installBtn) {
+      installBtn.addEventListener('click', function () {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          deferredInstallPrompt.userChoice.then(function (choice) {
+            if (choice && choice.outcome === 'accepted') {
+              installBtn.classList.remove('show');
+              showToast('설치를 진행합니다...');
+            }
+            deferredInstallPrompt = null;
+          }).catch(function () {});
+          return;
+        }
+        var ua = (navigator.userAgent || '').toLowerCase();
+        var isIos = /iphone|ipad|ipod/.test(ua);
+        var isFile = window.location && window.location.protocol === 'file:';
+        if (isFile) {
+          installBody.innerHTML = '<p style="margin-top:0;">현재 <strong>로컬 파일(file://)</strong>로 열려 있어 앱 설치 팝업이 바로 뜨지 않습니다.</p><p><strong>스마트명함첩_PWA</strong> 폴더를 <strong>Netlify Drop(app.netlify.com/drop)</strong> 등 무료 HTTPS 주소에 올린 뒤 휴대폰 브라우저로 열면 <strong>[📲 앱 설치]</strong> 버튼으로 바로 바탕화면 아이콘을 설치할 수 있습니다.</p>';
+        } else if (isIos) {
+          installBody.innerHTML = '<p style="margin-top:0;"><strong>아이폰(Safari) 설치 방법:</strong></p><ol style="padding-left:18px;margin:0;"><li>화면 하단 <strong>공유 버튼(□↑)</strong>을 누릅니다.</li><li>메뉴에서 <strong>홈 화면에 추가</strong>를 선택합니다.</li><li>우측 상단 <strong>추가</strong>를 누르면 바탕화면에 아이콘이 생깁니다.</li></ol>';
+        } else {
+          installBody.innerHTML = '<p style="margin-top:0;"><strong>갤럭시(크롬 / 삼성 인터넷) 설치 방법:</strong></p><ol style="padding-left:18px;margin:0;"><li>브라우저 메뉴(<strong>⋮</strong> 또는 하단 <strong>≡</strong>)를 누릅니다.</li><li><strong>앱 설치</strong> 또는 <strong>현재 페이지 추가 → 홈 화면</strong>을 선택합니다.</li><li>바탕화면에 생긴 아이콘으로 일반 앱처럼 실행하세요.</li></ol>';
+        }
+        installModal.classList.add('show');
+      });
+    }
+    if ('serviceWorker' in navigator && window.location && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    }
+  }
+
+  try {
+    storageOk = probeStorage();
+    document.getElementById('storageStatus').textContent = storageOk ? '● 정상 저장 모드' : '● 임시 메모리 모드';
+    state.cards = loadCards();
+    bind();
+    syncOcrEngineUi();
+    setupInAppBanner();
+    probeServerAiProxy();
+    setupPwa();
+    renderWallet();
+  } catch (err) {
+    var main = document.getElementById('appMain');
+    if (main) main.innerHTML = '<div class="box"><strong>실행 오류 안내:</strong> ' + esc(err && err.message ? err.message : String(err)) + '</div>';
+  }
+})();
+</script>
+</body>
+</html>
