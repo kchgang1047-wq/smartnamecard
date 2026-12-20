@@ -282,9 +282,10 @@
       <div class="empty">
         <div style="font-size:38px; margin-bottom:8px;">📇</div>
         <div style="font-size:16px; font-weight:800; margin-bottom:6px;">아직 저장된 명함이 없습니다</div>
-        <div style="font-size:13px; color:#475569; margin-bottom:14px;">아래 예시 버튼으로 전화 걸기·네이버 길찾기·중복 방지를 바로 테스트하거나<br />상단 탭에서 QR 스캔 / 명함 촬영 / 직접 입력을 사용해 보세요.</div>
+        <div style="font-size:13px; color:#475569; margin-bottom:14px;">명함을 촬영하거나 QR 스캔·직접 입력으로 첫 명함을 등록해 보세요.</div>
         <div class="row" style="justify-content:center;">
-          <button type="button" class="btn btn-naver" id="btnLoadSampleToWallet">🧪 예시 명함 불러오기 (제일타카 김충호)</button>
+          <button type="button" class="btn btn-naver" id="btnEmptyGoOcr">🪪 명함 촬영</button>
+          <button type="button" class="btn btn-soft" id="btnEmptyGoQr">📷 QR 스캔</button>
           <button type="button" class="btn btn-primary" id="btnEmptyGoManual">✍️ 직접 입력</button>
         </div>
       </div>
@@ -307,13 +308,12 @@
         <input type="file" id="qrCameraInput" accept="image/*" capture="environment" class="hidden-file" />
         <label class="btn btn-soft" for="qrFileInput" style="cursor:pointer;">🖼 앨범 선택</label>
         <input type="file" id="qrFileInput" accept="image/*" class="hidden-file" />
-        <button type="button" class="btn btn-outline" id="btnSampleQr">예시 vCard</button>
       </div>
       <div class="note" id="qrStatusText">대기 중</div>
     </div>
     <div class="box">
       <h3 class="box-h">📝 QR 텍스트 직접 해석</h3>
-      <textarea id="qrManualText" placeholder="BEGIN:VCARD ... 또는 MECARD:N:김충호;TEL:01073040439;;"></textarea>
+      <textarea id="qrManualText" placeholder="BEGIN:VCARD ... 또는 MECARD:N:홍길동;TEL:01012345678;;"></textarea>
       <div class="row" style="margin-top:8px;">
         <button type="button" class="btn btn-primary btn-sm" id="btnParseQrText">해석하기</button>
         <button type="button" class="btn btn-outline btn-sm" id="btnClearQr">지우기</button>
@@ -372,7 +372,7 @@
       <div class="media-box" style="background:#f8fafc; color:#475569; border:1px dashed #cbd5e1;">
         <video id="ocrVideo" playsinline muted style="display:none;"></video>
         <canvas id="ocrCanvas" style="display:none;"></canvas>
-        <div id="ocrPh">🪪 [카메라 촬영] 또는 [앨범 선택]으로 명함을 불러오거나 [예시 명함 테스트]를 눌러보세요.</div>
+        <div id="ocrPh">🪪 [카메라 촬영] 또는 [앨범 선택]으로 명함 사진을 불러오세요.</div>
       </div>
       <div class="row">
         <label class="btn btn-primary" for="ocrCameraInput" style="cursor:pointer;">📸 카메라 촬영</label>
@@ -386,7 +386,6 @@
         <button type="button" class="btn btn-outline" id="btnEnhanceOcr" disabled>◐ 선명 보정</button>
         <button type="button" class="btn btn-naver" id="btnRunOcr" disabled>✨ OCR 추출</button>
         <button type="button" class="btn btn-outline" id="btnRunLocalOcr" disabled style="display:none;">🔍 기본 OCR</button>
-        <button type="button" class="btn btn-soft" id="btnSampleOcr">🧪 예시 명함 테스트</button>
       </div>
       <div class="pbar-wrap" id="ocrProgressWrap">
         <div class="pbar-track"><div class="pbar-fill" id="ocrProgressFill"></div></div>
@@ -409,10 +408,9 @@
   <section class="panel" id="panel-manual">
     <div class="box">
       <h2 class="box-h">⚡ 텍스트 붙여넣기 자동 분류</h2>
-      <textarea id="manualPasteBox" placeholder="예: 제일타카(주) / 경영관리팀 / 과장 김 충 호 / mobile.01073040439 / 본사. 경기도 광주시 직동로 18"></textarea>
+      <textarea id="manualPasteBox" placeholder="명함 텍스트를 붙여넣으면 항목별로 자동 분류됩니다."></textarea>
       <div class="row" style="margin-top:8px;">
         <button type="button" class="btn btn-primary btn-sm" id="btnManualAutoParse">자동 분류 채우기</button>
-        <button type="button" class="btn btn-soft btn-sm" id="btnManualSample">예시 입력</button>
         <button type="button" class="btn btn-outline btn-sm" id="btnManualPasteClear">지우기</button>
       </div>
     </div>
@@ -422,17 +420,17 @@
         <input type="hidden" id="editCardId" value="" />
         <input type="hidden" id="editCardSource" value="manual" />
         <div class="grid2">
-          <div><label class="fl" for="fName">성명 *</label><input type="text" id="fName" placeholder="김충호" required /></div>
-          <div><label class="fl" for="fCompany">회사명</label><input type="text" id="fCompany" placeholder="제일타카(주)" /></div>
-          <div><label class="fl" for="fDept">부서</label><input type="text" id="fDept" placeholder="경영관리팀" /></div>
-          <div><label class="fl" for="fTitle">직급</label><input type="text" id="fTitle" placeholder="과장" /></div>
-          <div><label class="fl" for="fMobile">휴대전화</label><input type="tel" id="fMobile" placeholder="010-7304-0439" /></div>
-          <div><label class="fl" for="fTel">대표전화</label><input type="tel" id="fTel" placeholder="031-798-7740" /></div>
-          <div><label class="fl" for="fDir">직통전화</label><input type="tel" id="fDir" placeholder="031-799-6938" /></div>
-          <div><label class="fl" for="fFax">팩스</label><input type="tel" id="fFax" placeholder="031-798-7747" /></div>
-          <div><label class="fl" for="fEmail">이메일</label><input type="email" id="fEmail" placeholder="kch1011@jitool.com" /></div>
-          <div><label class="fl" for="fWebsite">웹사이트</label><input type="url" id="fWebsite" placeholder="www.jitool.com" /></div>
-          <div class="full"><label class="fl" for="fAddress">주소</label><input type="text" id="fAddress" placeholder="본사. 경기도 광주시 직동로 18" /></div>
+          <div><label class="fl" for="fName">성명 *</label><input type="text" id="fName" placeholder="홍길동" required /></div>
+          <div><label class="fl" for="fCompany">회사명</label><input type="text" id="fCompany" placeholder="회사명 입력" /></div>
+          <div><label class="fl" for="fDept">부서</label><input type="text" id="fDept" placeholder="부서명 입력" /></div>
+          <div><label class="fl" for="fTitle">직급</label><input type="text" id="fTitle" placeholder="직급 입력" /></div>
+          <div><label class="fl" for="fMobile">휴대전화</label><input type="tel" id="fMobile" placeholder="010-0000-0000" /></div>
+          <div><label class="fl" for="fTel">대표전화</label><input type="tel" id="fTel" placeholder="02-0000-0000" /></div>
+          <div><label class="fl" for="fDir">직통전화</label><input type="tel" id="fDir" placeholder="02-0000-0001" /></div>
+          <div><label class="fl" for="fFax">팩스</label><input type="tel" id="fFax" placeholder="02-0000-0002" /></div>
+          <div><label class="fl" for="fEmail">이메일</label><input type="email" id="fEmail" placeholder="name@example.com" /></div>
+          <div><label class="fl" for="fWebsite">웹사이트</label><input type="url" id="fWebsite" placeholder="www.example.com" /></div>
+          <div class="full"><label class="fl" for="fAddress">주소</label><input type="text" id="fAddress" placeholder="도로명 또는 지번 주소" /></div>
           <div class="full"><label class="fl" for="fTags">태그 (쉼표 구분)</label><input type="text" id="fTags" placeholder="거래처, 제조" /></div>
           <div class="full"><label class="fl" for="fMemo">메모</label><textarea id="fMemo" placeholder="메모"></textarea></div>
         </div>
@@ -503,19 +501,6 @@
   var TESS_BEST_STORAGE = 'smart_bizcard_tess_best_v2';
   var ACCESS_CODE_STORAGE = 'smart_bizcard_access_code_v2';
   var SERVER_OCR_ENDPOINT = '/.netlify/functions/ocr';
-  var SAMPLE_TEXT = [
-    '제일타카(주)', '경영관리팀 / 과장', '김 충 호',
-    '본사. 경기도 광주시 직동로 18',
-    'Tel. 031-798-7740', 'Fax. 031-798-7747', 'Dir. 031-799-6938',
-    'mobile.01073040439', 'E-mail. kch1011@jitool.com', 'www.jitool.com'
-  ].join('\n');
-  var SAMPLE_VCARD = [
-    'BEGIN:VCARD', 'VERSION:3.0', 'FN:김충호', 'N:김;충호;;;',
-    'ORG:제일타카(주);경영관리팀', 'TITLE:과장',
-    'TEL;TYPE=CELL:010-7304-0439', 'TEL;TYPE=WORK,VOICE:031-798-7740',
-    'TEL;TYPE=WORK,FAX:031-798-7747', 'EMAIL;TYPE=WORK:kch1011@jitool.com',
-    'URL:https://www.jitool.com', 'ADR;TYPE=WORK:;;경기도 광주시 직동로 18;;;;', 'END:VCARD'
-  ].join('\r\n');
 
   var state = {
     cards: [], filter: 'all', search: '', activeTab: 'wallet',
@@ -788,7 +773,7 @@
     var engCommaRe = /^[A-Za-z][A-Za-z\-']+(?:\s+[A-Za-z][A-Za-z\-']+)?,\s*[A-Za-z][A-Za-z\-']+(?:\s+[A-Za-z][A-Za-z\-']+)?$/;
     var engPlainRe = /^[A-Za-z][A-Za-z\-']+\s+[A-Za-z][A-Za-z\-']+$/;
     var engBadRe = /\b(team|dept|department|division|manager|director|lead|ceo|cto|cfo|president|korea|corp|inc|ltd|company|group|business|admin|administration|sales|marketing|office|center|street|road|seoul|gyeonggi|gwangju)\b/i;
-    var badWords = { '본사':1,'지사':1,'공장':1,'주소':1,'전화':1,'팩스':1,'직통':1,'대표':1,'휴대폰':1,'휴대전화':1,'핸드폰':1,'모바일':1,'이메일':1,'메일':1,'홈페이지':1,'팀장':1,'과장':1,'부장':1,'차장':1,'대리':1,'주임':1,'사원':1,'이사':1,'상무':1,'전무':1,'사장':1,'회장':1,'대표이사':1,'실장':1,'소장':1,'본부장':1,'선임':1,'책임':1,'수석':1,'연구원':1,'팀':1,'부서':1,'경기도':1,'서울시':1,'부산시':1,'인천시':1,'광주시':1,'성남시':1,'직동로':1,'코리아':1,'주식회사':1 };
+    var badWords = { '본사':1,'지사':1,'공장':1,'주소':1,'전화':1,'팩스':1,'직통':1,'대표':1,'휴대폰':1,'휴대전화':1,'핸드폰':1,'모바일':1,'이메일':1,'메일':1,'홈페이지':1,'팀장':1,'과장':1,'부장':1,'차장':1,'대리':1,'주임':1,'사원':1,'이사':1,'상무':1,'전무':1,'사장':1,'회장':1,'대표이사':1,'실장':1,'소장':1,'본부장':1,'선임':1,'책임':1,'수석':1,'연구원':1,'팀':1,'부서':1,'경기도':1,'서울시':1,'부산시':1,'인천시':1,'광주시':1,'성남시':1,'코리아':1,'주식회사':1 };
 
     function isAddressLine(line) {
       if (addrStrongRe.test(line)) return true;
@@ -1205,8 +1190,9 @@
     var box = document.getElementById('cardListContainer');
     if (!list.length) {
       if (!total) {
-        box.innerHTML = '<div class="empty"><div style="font-size:38px;margin-bottom:8px;">📇</div><div style="font-size:16px;font-weight:800;margin-bottom:6px;">아직 저장된 명함이 없습니다</div><div style="font-size:13px;color:#475569;margin-bottom:14px;">아래 예시 버튼으로 전화 걸기·네이버 길찾기·중복 방지를 바로 테스트해 보세요.</div><div class="row" style="justify-content:center;"><button type="button" class="btn btn-naver" id="btnLoadSampleToWallet">🧪 예시 명함 불러오기 (제일타카 김충호)</button><button type="button" class="btn btn-primary" id="btnEmptyGoManual">✍️ 직접 입력</button></div></div>';
-        var sb = document.getElementById('btnLoadSampleToWallet'); if (sb) sb.addEventListener('click', function () { addCard(parseBusinessCardText(SAMPLE_TEXT), 'ocr', { savedToast: '예시 명함(김충호)이 저장되었습니다.' }); });
+        box.innerHTML = '<div class="empty"><div style="font-size:38px;margin-bottom:8px;">📇</div><div style="font-size:16px;font-weight:800;margin-bottom:6px;">아직 저장된 명함이 없습니다</div><div style="font-size:13px;color:#475569;margin-bottom:14px;">명함을 촬영하거나 QR 스캔·직접 입력으로 첫 명함을 등록해 보세요.</div><div class="row" style="justify-content:center;"><button type="button" class="btn btn-naver" id="btnEmptyGoOcr">🪪 명함 촬영</button><button type="button" class="btn btn-soft" id="btnEmptyGoQr">📷 QR 스캔</button><button type="button" class="btn btn-primary" id="btnEmptyGoManual">✍️ 직접 입력</button></div></div>';
+        var ob = document.getElementById('btnEmptyGoOcr'); if (ob) ob.addEventListener('click', function () { switchTab('ocr'); });
+        var qb = document.getElementById('btnEmptyGoQr'); if (qb) qb.addEventListener('click', function () { switchTab('qr'); });
         var mb = document.getElementById('btnEmptyGoManual'); if (mb) mb.addEventListener('click', function () { switchTab('manual'); });
       } else {
         box.innerHTML = '<div class="empty"><div style="font-size:32px;margin-bottom:6px;">🔍</div><div style="font-weight:700;">검색 결과가 없습니다</div></div>';
@@ -1878,7 +1864,7 @@
       '이 이미지는 한국 또는 영문 명함 사진입니다. 사진에 실제로 보이는 정보만 정확히 읽어 JSON 객체만 반환하세요.',
       '규칙:',
       '1. 보이지 않는 항목은 빈 문자열("")로 두고 절대 추측하지 마세요.',
-      '2. 한글 성명에 글자 사이 공백(예: "김 충 호")이 있으면 공백을 제거("김충호")하세요.',
+      '2. 한글 성명에 글자 사이 공백(예: "홍 길 동")이 있으면 공백을 제거("홍길동")하세요.',
       '3. 전화번호는 용도에 맞게 구분하세요: mobile(휴대전화/010), tel(대표/회사 전화), dir(직통전화), fax(팩스).',
       '4. address는 도로명/지번 주소를 누락 없이 깔끔하게 적으세요.',
       '5. rawText에는 명함에서 읽은 전체 텍스트를 줄바꿈(\\n)으로 정리해 넣으세요.',
@@ -2137,7 +2123,6 @@
     document.getElementById('qrFileInput').addEventListener('change', function () {
       var f = this.files && this.files[0]; this.value = ''; handleQrFile(f);
     });
-    document.getElementById('btnSampleQr').addEventListener('click', function () { handleQr(SAMPLE_VCARD); });
     document.getElementById('btnParseQrText').addEventListener('click', function () { handleQr(document.getElementById('qrManualText').value); });
     document.getElementById('btnClearQr').addEventListener('click', function () { document.getElementById('qrManualText').value = ''; document.getElementById('qrResultContainer').innerHTML = ''; });
 
@@ -2190,7 +2175,6 @@
     document.getElementById('btnEnhanceOcr').addEventListener('click', function () { state.ocrEnhanced = !state.ocrEnhanced; drawOcr(); });
     document.getElementById('btnRunOcr').addEventListener('click', function () { executeOcr(false); });
     document.getElementById('btnRunLocalOcr').addEventListener('click', function () { executeOcr(true); });
-    document.getElementById('btnSampleOcr').addEventListener('click', function () { document.getElementById('ocrTextArea').value = SAMPLE_TEXT; parseOcr(SAMPLE_TEXT); });
     document.getElementById('btnParseOcrText').addEventListener('click', function () { parseOcr(document.getElementById('ocrTextArea').value); });
     document.getElementById('btnClearOcr').addEventListener('click', function () {
       stopOcrCam();
@@ -2212,7 +2196,6 @@
       fillForm(parsed, Boolean(curId));
       showToast('자동 분류 완료');
     });
-    document.getElementById('btnManualSample').addEventListener('click', function () { document.getElementById('manualPasteBox').value = SAMPLE_TEXT; fillForm(parseBusinessCardText(SAMPLE_TEXT), false); });
     document.getElementById('btnManualPasteClear').addEventListener('click', function () { document.getElementById('manualPasteBox').value = ''; });
     document.getElementById('btnCancelEdit').addEventListener('click', function () { resetForm(); switchTab('wallet'); });
     document.getElementById('btnResetForm').addEventListener('click', resetForm);
@@ -2259,7 +2242,8 @@
     });
 
     // Static initial empty buttons
-    var sb0 = document.getElementById('btnLoadSampleToWallet'); if (sb0) sb0.addEventListener('click', function () { addCard(parseBusinessCardText(SAMPLE_TEXT), 'ocr', { savedToast: '예시 명함(김충호)이 저장되었습니다.' }); });
+    var ob0 = document.getElementById('btnEmptyGoOcr'); if (ob0) ob0.addEventListener('click', function () { switchTab('ocr'); });
+    var qb0 = document.getElementById('btnEmptyGoQr'); if (qb0) qb0.addEventListener('click', function () { switchTab('qr'); });
     var mb0 = document.getElementById('btnEmptyGoManual'); if (mb0) mb0.addEventListener('click', function () { switchTab('manual'); });
   }
 
