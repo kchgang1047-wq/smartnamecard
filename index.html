@@ -155,11 +155,20 @@
     padding: 28px 16px; text-align: center;
   }
   .media-box {
+    position: relative;
     background: #0f172a; color: #cbd5e1; border-radius: 12px;
-    min-height: 180px; display: flex; align-items: center; justify-content: center;
-    padding: 12px; margin-bottom: 10px; text-align: center; overflow: hidden;
+    min-height: 200px; display: flex; align-items: center; justify-content: center;
+    padding: 10px; margin-bottom: 10px; text-align: center; overflow: hidden;
   }
-  .media-box video, .media-box canvas { max-width: 100%; max-height: 300px; height: auto; border-radius: 8px; }
+  .media-box video, .media-box canvas { max-width: 100%; max-height: 360px; width: auto; height: auto; border-radius: 8px; object-fit: contain; }
+  .cam-guide {
+    position: absolute; pointer-events: none; display: none;
+    border: 2px solid #03c75a; border-radius: 12px;
+    box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.32);
+  }
+  .cam-guide.qr { width: 170px; height: 170px; }
+  .cam-guide.card { width: 82%; max-width: 320px; height: 66%; max-height: 200px; }
+  .cam-guide.show { display: block; }
   .preview {
     background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px;
     padding: 12px; margin-top: 10px; font-size: 13px;
@@ -384,11 +393,13 @@
       <h2 class="box-h">📷 QR 코드 스캐너</h2>
       <p class="box-p">후면 카메라 실시간 스캔(BarcodeDetector / jsQR 지연 로드) 또는 사진 업로드로 vCard 2.1/3.0/4.0, MECARD, URL을 해석합니다.</p>
       <div class="media-box">
-        <video id="qrVideo" playsinline muted style="display:none;"></video>
-        <div id="qrPh">📲 카메라를 켜거나 QR 사진을 선택하세요.</div>
+        <video id="qrVideo" autoplay playsinline webkit-playsinline muted style="display:none;"></video>
+        <div class="cam-guide qr" id="qrGuide"></div>
+        <div id="qrPh">📲 [실시간 스캔]을 누르거나 QR 사진을 선택하세요.</div>
       </div>
       <div class="row">
         <button type="button" class="btn btn-primary" id="btnStartQrCam">📷 실시간 스캔</button>
+        <button type="button" class="btn btn-naver" id="btnSnapQrCam" style="display:none;">📸 지금 찍어 해석</button>
         <button type="button" class="btn btn-outline" id="btnStopQrCam" style="display:none;">⏹ 중지</button>
         <label class="btn btn-naver" for="qrCameraInput" style="cursor:pointer;">📸 QR 촬영</label>
         <input type="file" id="qrCameraInput" accept="image/*" capture="environment" class="hidden-file" />
@@ -456,18 +467,19 @@
         </div>
       </details>
       <div class="media-box" style="background:#f8fafc; color:#475569; border:1px dashed #cbd5e1;">
-        <video id="ocrVideo" playsinline muted style="display:none;"></video>
+        <video id="ocrVideo" autoplay playsinline webkit-playsinline muted style="display:none;"></video>
+        <div class="cam-guide card" id="ocrGuide"></div>
         <canvas id="ocrCanvas" style="display:none;"></canvas>
-        <div id="ocrPh">🪪 [카메라 촬영] 또는 [앨범 선택]으로 명함 사진을 불러오세요.</div>
+        <div id="ocrPh">🪪 [라이브 촬영] · [기본 카메라] 또는 [앨범 선택]으로 명함 사진을 불러오세요.</div>
       </div>
       <div class="row">
-        <label class="btn btn-primary" for="ocrCameraInput" style="cursor:pointer;">📸 카메라 촬영</label>
+        <button type="button" class="btn btn-primary" id="btnStartOcrCam">🎥 라이브 촬영</button>
+        <button type="button" class="btn btn-naver" id="btnSnapOcrCam" style="display:none;">📷 지금 찍기</button>
+        <button type="button" class="btn btn-outline" id="btnStopOcrCam" style="display:none;">⏹ 닫기</button>
+        <label class="btn btn-soft" for="ocrCameraInput" style="cursor:pointer;">📸 기본 카메라</label>
         <input type="file" id="ocrCameraInput" accept="image/*" capture="environment" class="hidden-file" />
         <label class="btn btn-soft" for="ocrFileInput" style="cursor:pointer;">🖼 앨범 선택</label>
         <input type="file" id="ocrFileInput" accept="image/*" class="hidden-file" />
-        <button type="button" class="btn btn-outline" id="btnStartOcrCam">🎥 라이브 카메라</button>
-        <button type="button" class="btn btn-naver" id="btnSnapOcrCam" style="display:none;">📷 촬영하기</button>
-        <button type="button" class="btn btn-outline" id="btnStopOcrCam" style="display:none;">⏹ 닫기</button>
         <button type="button" class="btn btn-outline" id="btnRotateOcr" disabled>↻ 90° 회전</button>
         <button type="button" class="btn btn-outline" id="btnEnhanceOcr" disabled>◐ 선명 보정</button>
         <button type="button" class="btn btn-naver" id="btnRunOcr" disabled>✨ OCR 추출</button>
@@ -1687,9 +1699,69 @@
   }
 
   // Camera & Image helpers
+  function friendlyCamError(e) {
+    var name = (e && e.name) ? String(e.name) : '';
+    var msg = (e && e.message) ? String(e.message) : '';
+    if (name === 'NotAllowedError' || name === 'PermissionDeniedError') return '카메라 권한이 거부되었습니다. 주소창 왼쪽 자물쇠/설정에서 카메라를 허용해 주세요.';
+    if (name === 'NotFoundError' || name === 'DevicesNotFoundError') return '사용 가능한 카메라를 찾지 못했습니다.';
+    if (name === 'NotReadableError' || name === 'TrackStartError') return '다른 앱이 카메라를 사용 중입니다. 카메라 앱을 닫고 다시 시도해 주세요.';
+    if (name === 'SecurityError') return '보안(HTTPS) 환경에서만 실시간 카메라가 작동합니다. 크롬·삼성 인터넷·Safari로 열어주세요.';
+    return msg || name || '카메라 실행 오류';
+  }
   function requestRearCamera(md) {
-    return md.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }).catch(function () {
-      return md.getUserMedia({ video: true, audio: false });
+    var tries = [
+      { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
+      { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+      { video: { facingMode: 'environment' }, audio: false },
+      { video: true, audio: false }
+    ];
+    function attempt(idx) {
+      return md.getUserMedia(tries[idx]).catch(function (err) {
+        var nm = err && err.name;
+        if (nm === 'NotAllowedError' || nm === 'PermissionDeniedError' || nm === 'SecurityError') throw err;
+        if (idx + 1 < tries.length) return attempt(idx + 1);
+        throw err;
+      });
+    }
+    return attempt(0).then(function (st) {
+      try {
+        var tr = st.getVideoTracks && st.getVideoTracks()[0];
+        if (tr && typeof tr.applyConstraints === 'function') {
+          var caps = (typeof tr.getCapabilities === 'function') ? tr.getCapabilities() : null;
+          if (caps && Array.isArray(caps.focusMode) && caps.focusMode.indexOf('continuous') >= 0) {
+            tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {});
+          }
+        }
+      } catch (e) {}
+      return st;
+    });
+  }
+  function attachVideoStream(videoEl, stream) {
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      function finish() {
+        if (done) return;
+        done = true;
+        var p = null;
+        try { p = videoEl.play(); } catch (e) {}
+        if (p && typeof p.then === 'function') {
+          p.then(function () { resolve(); }).catch(function (err) {
+            if (err && err.name === 'AbortError') resolve();
+            else reject(err);
+          });
+        } else {
+          resolve();
+        }
+      }
+      videoEl.setAttribute('playsinline', '');
+      videoEl.setAttribute('webkit-playsinline', '');
+      videoEl.muted = true;
+      videoEl.autoplay = true;
+      videoEl.onloadedmetadata = finish;
+      videoEl.srcObject = stream;
+      videoEl.style.display = 'block';
+      if (videoEl.readyState >= 1) finish();
+      setTimeout(finish, 1200);
     });
   }
   function loadImageFromFile(file, onLoad, onError) {
@@ -1732,7 +1804,13 @@
     }
   }
 
-  // QR Scanner
+  // QR Scanner (Hybrid BarcodeDetector + jsQR, throttled & center-crop enhanced)
+  function setQrStatus(msg, tone) {
+    var el = document.getElementById('qrStatusText');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'note' + (tone === 'err' ? ' err' : (tone === 'ok' ? ' ok' : ''));
+  }
   function supportsNativeQrDetector() {
     if (!('BarcodeDetector' in window)) return Promise.resolve(false);
     if (typeof window.BarcodeDetector.getSupportedFormats === 'function') {
@@ -1742,27 +1820,54 @@
     }
     return Promise.resolve(true);
   }
+  function scanCanvasWithJsQr(canvas) {
+    if (typeof window.jsQR !== 'function') return '';
+    try {
+      var ctx = canvas.getContext('2d', { willReadFrequently: true }) || canvas.getContext('2d');
+      var id = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      var code = window.jsQR(id.data, id.width, id.height, { inversionAttempts: 'attemptBoth' });
+      return (code && code.data) ? code.data : '';
+    } catch (e) { return ''; }
+  }
   function decodeQrImageWithJsQr(img) {
     return loadLazyScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js', function () { return typeof window.jsQR === 'function'; }).then(function () {
-      var w = img.width, h = img.height, mx = 1600;
+      var c = document.createElement('canvas');
+      var ctx = c.getContext('2d', { willReadFrequently: true }) || c.getContext('2d');
+      // Pass 1: Full image (up to 1800px)
+      var w = img.width, h = img.height, mx = 1800;
       if (Math.max(w, h) > mx) { var sc = mx / Math.max(w, h); w = Math.round(w * sc); h = Math.round(h * sc); }
-      var c = document.createElement('canvas'); c.width = w; c.height = h;
-      var ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
-      var code = window.jsQR(ctx.getImageData(0, 0, w, h).data, w, h);
-      return (code && code.data) ? code.data : '';
+      c.width = w; c.height = h;
+      ctx.drawImage(img, 0, 0, w, h);
+      var found = scanCanvasWithJsQr(c);
+      if (found) return found;
+      // Pass 2: Center 65% crop (for small QR codes on business cards)
+      var cw = Math.round(img.width * 0.65), ch = Math.round(img.height * 0.65);
+      var sx = Math.round((img.width - cw) / 2), sy = Math.round((img.height - ch) / 2);
+      var tw = cw, th = ch;
+      if (Math.max(tw, th) > 1200) { var sc2 = 1200 / Math.max(tw, th); tw = Math.round(tw * sc2); th = Math.round(th * sc2); }
+      c.width = tw; c.height = th;
+      ctx.drawImage(img, sx, sy, cw, ch, 0, 0, tw, th);
+      found = scanCanvasWithJsQr(c);
+      if (found) return found;
+      // Pass 3: Contrast-enhanced full image
+      c.width = Math.min(w, 1200); c.height = Math.round(h * (Math.min(w, 1200) / w));
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      enhanceCanvasForOcr(ctx, c.width, c.height);
+      return scanCanvasWithJsQr(c);
     });
   }
-  function handleQrFile(file) {
+  function handleQrFile(file, inputEl) {
     if (!file) return;
-    document.getElementById('qrStatusText').textContent = 'QR 이미지 해석 중...';
+    setQrStatus('QR 이미지 해석 중...', '');
     loadImageFromFile(file, function (img, objUrl) {
+      if (inputEl) { try { inputEl.value = ''; } catch (e) {} }
       var cleanup = function () { if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (e) {} } };
       var tryJsQr = function () {
         return decodeQrImageWithJsQr(img).then(function (data) {
           cleanup();
           if (data) handleQr(data);
-          else document.getElementById('qrStatusText').textContent = 'QR을 찾지 못했습니다.';
-        }).catch(function () { cleanup(); document.getElementById('qrStatusText').textContent = '오프라인 상태이거나 QR을 해석할 수 없습니다.'; });
+          else setQrStatus('QR을 찾지 못했습니다. QR 코드가 화면에 크게·선명하게 나오도록 가까이서 다시 찍어주세요.', 'err');
+        }).catch(function () { cleanup(); setQrStatus('오프라인 상태이거나 QR을 해석할 수 없습니다.', 'err'); });
       };
       supportsNativeQrDetector().then(function (okNative) {
         if (!okNative) return tryJsQr();
@@ -1772,86 +1877,137 @@
         }).catch(tryJsQr);
       });
     }, function (msg) {
-      document.getElementById('qrStatusText').textContent = msg;
+      if (inputEl) { try { inputEl.value = ''; } catch (e) {} }
+      setQrStatus(msg, 'err');
       showToast(msg);
     });
   }
   function stopQrCam() {
     state.qrCamToken++;
     state.qrScanning = false;
-    if (state.qrRaf) { cancelAnimationFrame(state.qrRaf); state.qrRaf = null; }
+    if (state.qrRaf) { clearTimeout(state.qrRaf); state.qrRaf = null; }
     if (state.qrStream) { try { state.qrStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} state.qrStream = null; }
-    var v = document.getElementById('qrVideo'); v.srcObject = null; v.style.display = 'none';
+    var v = document.getElementById('qrVideo');
+    if (v) { v.onloadedmetadata = null; v.srcObject = null; v.style.display = 'none'; }
+    var g = document.getElementById('qrGuide'); if (g) g.classList.remove('show');
     document.getElementById('qrPh').style.display = 'block';
     document.getElementById('btnStartQrCam').style.display = 'inline-flex';
+    var sn = document.getElementById('btnSnapQrCam'); if (sn) sn.style.display = 'none';
     document.getElementById('btnStopQrCam').style.display = 'none';
   }
   function handleQr(raw) {
     var p = parseQrPayload(raw); if (!p) return;
     document.getElementById('qrManualText').value = raw;
-    document.getElementById('qrStatusText').textContent = 'QR 인식 완료 (' + p.type.toUpperCase() + ')';
+    setQrStatus('✅ QR 인식 완료 (' + p.type.toUpperCase() + ')', 'ok');
     renderPreview('qrResultContainer', p.card, 'QR',
       function () { addCard(p.card, 'qr', { savedToast: 'QR 명함이 저장되었습니다.' }); switchTab('wallet'); },
       function () { fillForm(Object.assign({}, p.card, { source: 'qr' }), false); switchTab('manual'); }
     );
   }
+  function snapQrCamFrame() {
+    var v = document.getElementById('qrVideo');
+    if (!v || !v.videoWidth || !v.videoHeight) { showToast('카메라 화면 준비 중입니다.'); return; }
+    setQrStatus('현재 화면에서 QR 정밀 해석 중...', '');
+    var c = document.createElement('canvas');
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);
+    var img = new Image();
+    img.onload = function () {
+      var tryJsQr = function () {
+        return decodeQrImageWithJsQr(img).then(function (data) {
+          if (data) { stopQrCam(); handleQr(data); }
+          else setQrStatus('QR을 찾지 못했습니다. 초록 네모 안에 QR을 가까이 맞춰 다시 눌러주세요.', 'err');
+        }).catch(function () { setQrStatus('QR 해석에 실패했습니다.', 'err'); });
+      };
+      supportsNativeQrDetector().then(function (okNative) {
+        if (!okNative) return tryJsQr();
+        return new window.BarcodeDetector({ formats: ['qr_code'] }).detect(c).then(function (cs) {
+          if (cs && cs.length && cs[0].rawValue) { stopQrCam(); handleQr(cs[0].rawValue); }
+          else return tryJsQr();
+        }).catch(tryJsQr);
+      });
+    };
+    img.src = c.toDataURL('image/jpeg', 0.92);
+  }
   function startQrCam() {
     var md = safeGetMediaDevices();
-    if (!md) { document.getElementById('qrStatusText').textContent = '로컬 파일(file://)이나 보안 제한 환경에서는 실시간 스캔이 제한됩니다. [📸 QR 촬영] 또는 [🖼 앨범 선택]을 이용해 주세요.'; return; }
+    if (!md) { setQrStatus('로컬 파일(file://)이나 보안 제한 환경에서는 실시간 스캔이 제한됩니다. [📸 QR 촬영] 또는 [🖼 앨범 선택]을 이용해 주세요.', 'err'); return; }
     stopQrCam();
     var myToken = ++state.qrCamToken;
-    document.getElementById('qrStatusText').textContent = '카메라 연결 중...';
+    setQrStatus('카메라 연결 중...', '');
     requestRearCamera(md).then(function (st) {
       if (myToken !== state.qrCamToken || state.activeTab !== 'qr') {
         try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
         return Promise.reject(new Error('__cancelled__'));
       }
       state.qrStream = st;
-      var v = document.getElementById('qrVideo'); v.srcObject = st; v.style.display = 'block';
+      var v = document.getElementById('qrVideo');
       document.getElementById('qrPh').style.display = 'none';
       document.getElementById('btnStartQrCam').style.display = 'none';
+      var sn = document.getElementById('btnSnapQrCam'); if (sn) sn.style.display = 'inline-flex';
       document.getElementById('btnStopQrCam').style.display = 'inline-flex';
-      return v.play();
+      var g = document.getElementById('qrGuide'); if (g) g.classList.add('show');
+      return attachVideoStream(v, st);
     }).then(function () {
       if (myToken !== state.qrCamToken) return;
       state.qrScanning = true;
-      document.getElementById('qrStatusText').textContent = 'QR 코드를 카메라에 비춰주세요.';
+      setQrStatus('스캔 중... 초록 네모 안에 QR 코드를 맞춰주세요.', '');
+      // Preload jsQR in background so fallback is always instant
+      loadLazyScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js', function () { return typeof window.jsQR === 'function'; }).catch(function () {});
       return supportsNativeQrDetector().then(function (okNative) {
         if (myToken !== state.qrCamToken || !state.qrScanning) return;
-        if (okNative) {
-          var det = new window.BarcodeDetector({ formats: ['qr_code'] });
-          (function loop() {
-            if (!state.qrScanning || myToken !== state.qrCamToken) return;
-            var v = document.getElementById('qrVideo');
-            if (v.readyState >= 2) {
-              det.detect(v).then(function (cs) { if (cs && cs.length && cs[0].rawValue) { stopQrCam(); handleQr(cs[0].rawValue); } else if (state.qrScanning && myToken === state.qrCamToken) state.qrRaf = requestAnimationFrame(loop); }).catch(function () { if (state.qrScanning && myToken === state.qrCamToken) state.qrRaf = requestAnimationFrame(loop); });
-            } else state.qrRaf = requestAnimationFrame(loop);
-          })();
-        } else {
-          document.getElementById('qrStatusText').textContent = 'jsQR 보조 모듈 불러오는 중...';
-          loadLazyScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js', function () { return typeof window.jsQR === 'function'; }).then(function () {
-            if (!state.qrScanning || myToken !== state.qrCamToken) return;
-            document.getElementById('qrStatusText').textContent = 'QR 코드를 카메라에 비춰주세요.';
-            var tc = document.createElement('canvas');
-            (function loop() {
-              if (!state.qrScanning || myToken !== state.qrCamToken) return;
-              var v = document.getElementById('qrVideo');
-              if (v.readyState >= 2 && v.videoWidth > 0) {
-                var vw = v.videoWidth, vh = v.videoHeight, sc = Math.max(vw, vh) > 800 ? 800 / Math.max(vw, vh) : 1;
-                tc.width = Math.round(vw * sc); tc.height = Math.round(vh * sc);
-                var ctx = tc.getContext('2d'); ctx.drawImage(v, 0, 0, tc.width, tc.height);
-                var id = ctx.getImageData(0, 0, tc.width, tc.height);
-                var code = window.jsQR(id.data, id.width, id.height);
-                if (code && code.data) { stopQrCam(); handleQr(code.data); return; }
-              }
-              state.qrRaf = requestAnimationFrame(loop);
-            })();
-          }).catch(function () { document.getElementById('qrStatusText').textContent = '오프라인 상태입니다. 텍스트 붙여넣기를 이용해 주세요.'; });
+        var det = okNative ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
+        var tc = document.createElement('canvas');
+        var tick = 0;
+        function scheduleNext() {
+          if (state.qrScanning && myToken === state.qrCamToken) {
+            state.qrRaf = setTimeout(scanTick, 180);
+          }
         }
+        function scanTick() {
+          if (!state.qrScanning || myToken !== state.qrCamToken) return;
+          var v = document.getElementById('qrVideo');
+          if (!v || v.readyState < 2 || !v.videoWidth || !v.videoHeight) { scheduleNext(); return; }
+          tick++;
+          var vw = v.videoWidth, vh = v.videoHeight;
+          var useCrop = (tick % 2 === 0);
+          var sx = 0, sy = 0, sw = vw, sh = vh;
+          if (useCrop) {
+            var side = Math.round(Math.min(vw, vh) * 0.72);
+            sx = Math.round((vw - side) / 2); sy = Math.round((vh - side) / 2);
+            sw = side; sh = side;
+          }
+          var maxDim = 720, sc = Math.max(sw, sh) > maxDim ? maxDim / Math.max(sw, sh) : 1;
+          tc.width = Math.max(1, Math.round(sw * sc));
+          tc.height = Math.max(1, Math.round(sh * sc));
+          var ctx = tc.getContext('2d', { willReadFrequently: true }) || tc.getContext('2d');
+          ctx.drawImage(v, sx, sy, sw, sh, 0, 0, tc.width, tc.height);
+
+          var tryJsQrFallback = function () {
+            var found = scanCanvasWithJsQr(tc);
+            if (found) { stopQrCam(); handleQr(found); return; }
+            scheduleNext();
+          };
+
+          if (det) {
+            det.detect(tc).then(function (cs) {
+              if (!state.qrScanning || myToken !== state.qrCamToken) return;
+              if (cs && cs.length && cs[0].rawValue) { stopQrCam(); handleQr(cs[0].rawValue); }
+              else tryJsQrFallback();
+            }).catch(function () {
+              if (!state.qrScanning || myToken !== state.qrCamToken) return;
+              tryJsQrFallback();
+            });
+          } else {
+            tryJsQrFallback();
+          }
+        }
+        scheduleNext();
       });
     }).catch(function (e) {
       if (e && e.message === '__cancelled__') return;
-      document.getElementById('qrStatusText').textContent = '실시간 카메라 실패: ' + (e && e.message ? e.message : '권한 확인 필요') + ' → [📸 QR 촬영]을 이용해 주세요.';
+      stopQrCam();
+      setQrStatus('실시간 카메라 실패: ' + friendlyCamError(e) + ' → [📸 QR 촬영]을 이용해 주세요.', 'err');
     });
   }
 
@@ -1860,7 +2016,8 @@
     state.ocrCamToken++;
     if (state.ocrStream) { try { state.ocrStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} state.ocrStream = null; }
     var v = document.getElementById('ocrVideo');
-    if (v) { v.srcObject = null; v.style.display = 'none'; }
+    if (v) { v.onloadedmetadata = null; v.srcObject = null; v.style.display = 'none'; }
+    var g = document.getElementById('ocrGuide'); if (g) g.classList.remove('show');
     var sb = document.getElementById('btnStartOcrCam'); if (sb) sb.style.display = 'inline-flex';
     var sn = document.getElementById('btnSnapOcrCam'); if (sn) sn.style.display = 'none';
     var st = document.getElementById('btnStopOcrCam'); if (st) st.style.display = 'none';
@@ -1875,32 +2032,34 @@
   function startOcrCam() {
     var md = safeGetMediaDevices();
     if (!md) {
-      document.getElementById('ocrStatusText').textContent = '로컬 파일(file://)이나 보안 제한 환경에서는 라이브 카메라가 제한됩니다. 모바일에서는 [📸 카메라 촬영] 버튼을 이용해 주세요.';
-      showToast('[📸 카메라 촬영] 버튼을 이용해 주세요.');
+      setOcrStatus('로컬 파일(file://)이나 보안 제한 환경에서는 라이브 촬영이 제한됩니다. [📸 기본 카메라] 버튼을 이용해 주세요.', 'err');
+      showToast('[📸 기본 카메라] 버튼을 이용해 주세요.');
       return;
     }
     stopOcrCam();
     var myToken = ++state.ocrCamToken;
-    document.getElementById('ocrStatusText').textContent = '카메라 연결 중...';
+    setOcrStatus('카메라 연결 중...', '');
     requestRearCamera(md).then(function (st) {
       if (myToken !== state.ocrCamToken || state.activeTab !== 'ocr') {
         try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
         return Promise.reject(new Error('__cancelled__'));
       }
       state.ocrStream = st;
-      var v = document.getElementById('ocrVideo'); v.srcObject = st; v.style.display = 'block';
+      var v = document.getElementById('ocrVideo');
       document.getElementById('ocrCanvas').style.display = 'none';
       document.getElementById('ocrPh').style.display = 'none';
       document.getElementById('btnStartOcrCam').style.display = 'none';
       document.getElementById('btnSnapOcrCam').style.display = 'inline-flex';
       document.getElementById('btnStopOcrCam').style.display = 'inline-flex';
-      return v.play();
+      var g = document.getElementById('ocrGuide'); if (g) g.classList.add('show');
+      return attachVideoStream(v, st);
     }).then(function () {
       if (myToken !== state.ocrCamToken) return;
-      document.getElementById('ocrStatusText').textContent = '명함을 화면에 맞추고 [📷 촬영하기]를 눌러주세요.';
+      setOcrStatus('초록 틀 안에 명함을 맞추고 [📷 지금 찍기]를 눌러주세요.', '');
     }).catch(function (e) {
       if (e && e.message === '__cancelled__') return;
-      document.getElementById('ocrStatusText').textContent = '라이브 카메라 실패: ' + (e && e.message ? e.message : '권한 확인 필요') + ' → [📸 카메라 촬영]을 이용해 주세요.';
+      stopOcrCam();
+      setOcrStatus('라이브 카메라 실패: ' + friendlyCamError(e) + ' → [📸 기본 카메라]를 이용해 주세요.', 'err');
     });
   }
   function cleanApiKey(k) { return String(k || '').replace(/[\s\u200B-\u200D\uFEFF"']/g, ''); }
@@ -1985,11 +2144,12 @@
     };
     img.src = tc.toDataURL('image/jpeg', 0.94);
   }
-  function handleOcrFile(file) {
+  function handleOcrFile(file, inputEl) {
     if (!file) return;
     stopOcrCam();
     setOcrStatus('명함 이미지 불러오는 중...', '');
     loadImageFromFile(file, function (img, objUrl) {
+      if (inputEl) { try { inputEl.value = ''; } catch (e) {} }
       clearOcrObjectUrl();
       state.ocrObjectUrl = objUrl || '';
       state.ocrImage = img; state.ocrRotation = 0; state.ocrEnhanced = false;
@@ -1997,7 +2157,8 @@
       setOcrActionButtons(true);
       setOcrStatus('이미지 준비 완료! 필요 시 회전·선명 보정 후 [' + (hasAiEngine() ? '✨ AI 정밀 추출' : '✨ 정밀 OCR 추출') + ']을 눌러주세요.', '');
     }, function (msg) {
-      document.getElementById('ocrStatusText').textContent = msg;
+      if (inputEl) { try { inputEl.value = ''; } catch (e) {} }
+      setOcrStatus(msg, 'err');
       showToast(msg);
     });
   }
@@ -2470,12 +2631,13 @@
 
     // QR
     document.getElementById('btnStartQrCam').addEventListener('click', startQrCam);
+    document.getElementById('btnSnapQrCam').addEventListener('click', snapQrCamFrame);
     document.getElementById('btnStopQrCam').addEventListener('click', stopQrCam);
     document.getElementById('qrCameraInput').addEventListener('change', function () {
-      var f = this.files && this.files[0]; this.value = ''; handleQrFile(f);
+      var f = this.files && this.files[0]; handleQrFile(f, this);
     });
     document.getElementById('qrFileInput').addEventListener('change', function () {
-      var f = this.files && this.files[0]; this.value = ''; handleQrFile(f);
+      var f = this.files && this.files[0]; handleQrFile(f, this);
     });
     document.getElementById('btnParseQrText').addEventListener('click', function () { handleQr(document.getElementById('qrManualText').value); });
     document.getElementById('btnClearQr').addEventListener('click', function () { document.getElementById('qrManualText').value = ''; document.getElementById('qrResultContainer').innerHTML = ''; });
@@ -2517,10 +2679,10 @@
       safeStorageSet(TESS_BEST_STORAGE, this.checked ? '1' : '0');
     });
     document.getElementById('ocrCameraInput').addEventListener('change', function () {
-      var f = this.files && this.files[0]; this.value = ''; handleOcrFile(f);
+      var f = this.files && this.files[0]; handleOcrFile(f, this);
     });
     document.getElementById('ocrFileInput').addEventListener('change', function () {
-      var f = this.files && this.files[0]; this.value = ''; handleOcrFile(f);
+      var f = this.files && this.files[0]; handleOcrFile(f, this);
     });
     document.getElementById('btnStartOcrCam').addEventListener('click', startOcrCam);
     document.getElementById('btnSnapOcrCam').addEventListener('click', snapOcrCam);
