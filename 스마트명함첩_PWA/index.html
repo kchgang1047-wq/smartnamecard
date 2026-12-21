@@ -60,7 +60,7 @@
   .tabs { background: #ffffff; border-bottom: 1px solid #e2e8f0; }
   .tabs-in {
     max-width: 900px; margin: 0 auto;
-    display: grid; grid-template-columns: repeat(4, 1fr);
+    display: grid; grid-template-columns: repeat(5, 1fr);
   }
   .tab-btn {
     border: none; background: transparent; color: #475569;
@@ -204,10 +204,37 @@
     border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; font-size: 13px;
   }
   .inapp-banner.show { display: block; }
+  .route-hero {
+    background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #ffffff;
+    border-radius: 14px; padding: 16px; margin-bottom: 12px;
+  }
+  .route-hero.done { background: linear-gradient(135deg, #065f46, #059669); }
+  .route-step-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px;
+    background: #1e40af; color: #ffffff; font-size: 12px; font-weight: 800; flex-shrink: 0;
+  }
+  .route-item {
+    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;
+    padding: 12px; margin-bottom: 8px;
+  }
+  .route-item.active { border: 2px solid #2563eb; background: #f8fbff; }
+  .route-item.done { opacity: 0.62; background: #f8fafc; }
+  .route-item.done .route-step-badge { background: #10b981; }
+  .route-item.done .route-name { text-decoration: line-through; color: #64748b; }
+  .pick-list {
+    max-height: 220px; overflow-y: auto; border: 1px solid #e2e8f0;
+    border-radius: 10px; padding: 6px; background: #ffffff; margin: 8px 0;
+  }
+  .pick-row {
+    display: flex; align-items: flex-start; gap: 8px; padding: 7px 6px;
+    border-bottom: 1px solid #f1f5f9; cursor: pointer; font-size: 13px;
+  }
+  .pick-row:last-child { border-bottom: none; }
   @media (max-width: 600px) {
     .grid2 { grid-template-columns: 1fr; }
     .pill { display: none; }
-    .tab-btn { font-size: 12px; padding: 11px 2px; }
+    .tab-btn { font-size: 11px; padding: 10px 1px; letter-spacing: -0.3px; }
   }
 </style>
 </head>
@@ -230,9 +257,10 @@
 <nav class="tabs" aria-label="메뉴">
   <div class="tabs-in">
     <button type="button" class="tab-btn active" data-tab="wallet" id="tabBtn-wallet">📇 명함첩</button>
-    <button type="button" class="tab-btn" data-tab="qr" id="tabBtn-qr">📷 QR 스캔</button>
-    <button type="button" class="tab-btn" data-tab="ocr" id="tabBtn-ocr">🪪 명함 촬영</button>
-    <button type="button" class="tab-btn" data-tab="manual" id="tabBtn-manual">✍️ 직접 입력</button>
+    <button type="button" class="tab-btn" data-tab="route" id="tabBtn-route">🚚 납품동선</button>
+    <button type="button" class="tab-btn" data-tab="qr" id="tabBtn-qr">📷 QR</button>
+    <button type="button" class="tab-btn" data-tab="ocr" id="tabBtn-ocr">🪪 촬영</button>
+    <button type="button" class="tab-btn" data-tab="manual" id="tabBtn-manual">✍️ 입력</button>
   </div>
 </nav>
 
@@ -292,7 +320,65 @@
     </div>
   </section>
 
-  <!-- TAB 2: QR 스캔 -->
+  <!-- TAB 2: 납품 동선 (다중 순서 길찾기) -->
+  <section class="panel" id="panel-route">
+    <div id="routeHeroContainer"></div>
+
+    <div class="box">
+      <div class="row-between" style="margin-bottom:8px;">
+        <h2 class="box-h" style="margin:0;">🚚 납품 순서 목록 <span style="font-size:13px; color:#1e40af;" id="routeProgressLabel">(0 / 0 완료)</span></h2>
+        <div class="row">
+          <a class="btn btn-soft btn-sm" id="btnRouteGoogleAll" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">🗺 전체 경로 지도</a>
+          <button type="button" class="btn btn-outline btn-sm" id="btnRouteResetDone">🔄 미완료 리셋</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnRouteClearDone">완료 삭제</button>
+          <button type="button" class="btn btn-danger-soft btn-sm" id="btnRouteClearAll">전체 비우기</button>
+        </div>
+      </div>
+      <div class="pbar-track" style="margin-bottom:10px;"><div class="pbar-fill" id="routeProgressFill" style="width:0%;"></div></div>
+      <div id="routeListContainer"></div>
+    </div>
+
+    <div class="box">
+      <details id="routeAddBox" open>
+        <summary style="cursor:pointer; font-size:15px; font-weight:800; color:#0f172a; margin-bottom:10px;">➕ 납품지 한꺼번에 추가하기 (10곳 이상 가능)</summary>
+
+        <div style="margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid #e2e8f0;">
+          <div style="font-size:13px; font-weight:800; color:#1e40af; margin-bottom:6px;">① 저장된 명함첩에서 여러 곳 체크 선택</div>
+          <input type="search" id="routeCardFilter" placeholder="🔍 거래처·이름·주소 필터" />
+          <div class="pick-list" id="routeCardPickList"></div>
+          <div class="row">
+            <button type="button" class="btn btn-primary btn-sm" id="btnRouteAddPicked">+ 선택한 명함 동선에 추가</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnRoutePickClear">선택 해제</button>
+          </div>
+        </div>
+
+        <div style="margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid #e2e8f0;">
+          <div style="font-size:13px; font-weight:800; color:#1e40af; margin-bottom:4px;">② 여러 곳 주소 한꺼번에 붙여넣기 (한 줄에 1곳)</div>
+          <div style="font-size:12px; color:#64748b; margin-bottom:6px;">형식 예: <code>거래처명 | 주소 | 전화번호</code> 또는 <code>주소만</code> (카톡·엑셀 목록 그대로 붙여넣기 가능)</div>
+          <textarea id="routeBatchInput" placeholder="1. OO상사 | 경기도 성남시 분당구 판교역로 235 | 010-1234-5678&#10;2. △△산업 | 서울특별시 강남구 테헤란로 123&#10;3. 인천광역시 남동구 남동대로 215"></textarea>
+          <div class="row" style="margin-top:8px;">
+            <button type="button" class="btn btn-naver btn-sm" id="btnRouteAddBatch">+ 한꺼번에 추가</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnRouteBatchClear">입력 지우기</button>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:13px; font-weight:800; color:#1e40af; margin-bottom:6px;">③ 1곳 직접 추가</div>
+          <div class="grid2">
+            <div><label class="fl" for="rName">거래처/담당자명</label><input type="text" id="rName" placeholder="예: OO상사 (선택)" /></div>
+            <div><label class="fl" for="rPhone">연락처 (선택)</label><input type="tel" id="rPhone" placeholder="010-0000-0000" /></div>
+            <div class="full"><label class="fl" for="rAddr">주소 *</label><input type="text" id="rAddr" placeholder="납품 주소 입력" /></div>
+            <div class="full"><label class="fl" for="rMemo">메모 (선택)</label><input type="text" id="rMemo" placeholder="예: 후문 하차, 3박스" /></div>
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <button type="button" class="btn btn-primary btn-sm" id="btnRouteAddOne">+ 1곳 추가</button>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- TAB 3: QR 스캔 -->
   <section class="panel" id="panel-qr">
     <div class="box">
       <h2 class="box-h">📷 QR 코드 스캐너</h2>
@@ -500,10 +586,12 @@
   var GEMINI_MODEL_STORAGE = 'smart_bizcard_gemini_model_v2';
   var TESS_BEST_STORAGE = 'smart_bizcard_tess_best_v2';
   var ACCESS_CODE_STORAGE = 'smart_bizcard_access_code_v2';
+  var ROUTE_STORAGE_KEY = 'smart_bizcard_route_v2';
   var SERVER_OCR_ENDPOINT = '/.netlify/functions/ocr';
 
   var state = {
     cards: [], filter: 'all', search: '', activeTab: 'wallet',
+    routeStops: [], routePickedIds: {}, routeCardFilter: '',
     ocrImage: null, ocrObjectUrl: '', ocrRotation: 0, ocrEnhanced: false, ocrBusy: false,
     ocrStream: null, ocrCamToken: 0,
     serverAiReady: false, serverNeedsCode: false,
@@ -566,6 +654,15 @@
   function naverUrl(a) { var c = cleanAddr(a); return c ? 'https://map.naver.com/p/search/' + encodeURIComponent(c) : ''; }
   function naverAppUrl(a) { var c = cleanAddr(a); return c ? 'nmap://search?query=' + encodeURIComponent(c) + '&appname=cardv2' : ''; }
   function kakaoMapUrl(a) { var c = cleanAddr(a); return c ? 'https://map.kakao.com/link/search/' + encodeURIComponent(c) : ''; }
+  function tmapUrl(a) { var c = cleanAddr(a); return c ? 'tmap://search?name=' + encodeURIComponent(c) : ''; }
+  function googleMultiRouteUrl(stops) {
+    var list = (stops || []).map(function (s) { return cleanAddr(s.address); }).filter(Boolean).slice(0, 10);
+    if (!list.length) return '';
+    if (list.length === 1) return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(list[0]);
+    var dest = list[list.length - 1];
+    var wps = list.slice(0, -1).join('|');
+    return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(dest) + '&waypoints=' + encodeURIComponent(wps);
+  }
   function normUrl(u) { u = String(u || '').trim(); if (!u) return ''; return /^https?:\/\//i.test(u) ? u : 'https://' + u; }
   function formatCardShareText(c) {
     var out = [];
@@ -1187,6 +1284,8 @@
       return hay.indexOf(q) >= 0 || (qd.length >= 3 && digitsOnly(c.mobile+c.tel+c.dir+c.fax).indexOf(qd) >= 0);
     });
 
+    renderRouteCardPicker();
+
     var box = document.getElementById('cardListContainer');
     if (!list.length) {
       if (!total) {
@@ -1221,6 +1320,256 @@
     box.querySelectorAll('.card').forEach(function (el) { el.addEventListener('click', function () { openDetail(this.getAttribute('data-cid')); }); });
   }
 
+  // Delivery Route (Multi-Stop Sequential Navigation)
+  function sanitizeRouteStop(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var addr = String(raw.address || '').trim();
+    if (!addr) return null;
+    var name = String(raw.name || '').trim() || cleanAddr(addr).slice(0, 18);
+    return {
+      id: String(raw.id || ('r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))),
+      name: name,
+      address: addr,
+      phone: formatPhoneDisplay(raw.phone || ''),
+      memo: String(raw.memo || '').trim(),
+      done: Boolean(raw.done),
+      cardId: String(raw.cardId || '')
+    };
+  }
+  function loadRouteStops() {
+    try {
+      var raw = safeStorageGet(ROUTE_STORAGE_KEY);
+      if (!raw) return [];
+      var arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr.map(sanitizeRouteStop).filter(Boolean) : [];
+    } catch (e) { return []; }
+  }
+  function saveRouteStops() { return safeStorageSet(ROUTE_STORAGE_KEY, JSON.stringify(state.routeStops)); }
+  function parseBatchRouteText(text) {
+    var out = [];
+    if (!text || typeof text !== 'string') return out;
+    var phoneRe = /(?:\+?82[\-\s.]*(?:\(0\)|0)?(?:1[016789]|[2-8]\d?)[\-\s.]?\d{3,4}[\-\s.]?\d{4}|050\d[\-\s.]?\d{3,4}[\-\s.]?\d{4}|01[016789][\-\s.]?\d{3,4}[\-\s.]?\d{4}|0[2-8]\d?[\-\s.]?\d{3,4}[\-\s.]?\d{4}|1[568]\d{2}[\-\s.]?\d{4})/;
+    text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').forEach(function (ln) {
+      var line = ln.trim().replace(/^(?:\d+[\.\)\-]|[\u2460-\u2473]|[\-\•\*])\s*/, '').trim();
+      if (!line) return;
+      var parts = [];
+      if (line.indexOf('|') >= 0) parts = line.split('|');
+      else if (line.indexOf('\t') >= 0) parts = line.split('\t');
+      else if (line.indexOf(' / ') >= 0) parts = line.split(/\s*\/\s*/);
+      else if (line.indexOf(',') >= 0) parts = line.split(',');
+      else parts = [line];
+      parts = parts.map(function (p) { return p.trim(); }).filter(Boolean);
+
+      var phone = '', name = '', addr = '', memo = '';
+      var nonPhone = [];
+      parts.forEach(function (p) {
+        var pm = p.match(phoneRe);
+        if (pm && digitsOnly(p).length >= 8 && p.replace(phoneRe, '').replace(/[\s\-\.:()가-힣]/g, '').length <= 2 && p.length <= 22) {
+          if (!phone) phone = formatPhoneDisplay(pm[0]);
+        } else {
+          nonPhone.push(p);
+        }
+      });
+      if (nonPhone.length === 1) {
+        var only = nonPhone[0];
+        var pm2 = only.match(phoneRe);
+        if (pm2 && !phone) {
+          phone = formatPhoneDisplay(pm2[0]);
+          only = only.replace(phoneRe, ' ').replace(/\s+/g, ' ').trim();
+        }
+        addr = only;
+      } else if (nonPhone.length >= 2) {
+        name = nonPhone[0];
+        addr = nonPhone[1];
+        if (nonPhone.length >= 3) memo = nonPhone.slice(2).join(' · ');
+      }
+      if (!addr) return;
+      var st = sanitizeRouteStop({ name: name, address: addr, phone: phone, memo: memo });
+      if (st) out.push(st);
+    });
+    return out;
+  }
+  function addRouteStops(items) {
+    var added = 0;
+    (items || []).forEach(function (it) {
+      var st = sanitizeRouteStop(it);
+      if (st) { state.routeStops.push(st); added++; }
+    });
+    if (added > 0) {
+      saveRouteStops();
+      var box = document.getElementById('routeAddBox');
+      if (box) box.open = false;
+      renderRoute();
+    }
+    return added;
+  }
+  function moveRouteStop(idx, delta) {
+    var ni = idx + delta;
+    if (idx < 0 || ni < 0 || idx >= state.routeStops.length || ni >= state.routeStops.length) return;
+    var tmp = state.routeStops[idx];
+    state.routeStops[idx] = state.routeStops[ni];
+    state.routeStops[ni] = tmp;
+    saveRouteStops();
+    renderRoute();
+  }
+  function toggleRouteDone(id) {
+    for (var i = 0; i < state.routeStops.length; i++) {
+      if (state.routeStops[i].id === id) {
+        state.routeStops[i].done = !state.routeStops[i].done;
+        saveRouteStops();
+        renderRoute();
+        return state.routeStops[i];
+      }
+    }
+    return null;
+  }
+  function deleteRouteStop(id) {
+    state.routeStops = state.routeStops.filter(function (s) { return s.id !== id; });
+    saveRouteStops();
+    renderRoute();
+  }
+  function renderRouteCardPicker() {
+    var box = document.getElementById('routeCardPickList');
+    if (!box) return;
+    var q = (state.routeCardFilter || '').trim().toLowerCase();
+    var withAddr = state.cards.filter(function (c) {
+      if (!c.address) return false;
+      if (!q) return true;
+      return [c.company, c.name, c.address, c.mobile, c.tel].join(' ').toLowerCase().indexOf(q) >= 0;
+    });
+    if (!withAddr.length) {
+      box.innerHTML = '<div style="padding:12px; text-align:center; font-size:12px; color:#64748b;">' + (state.cards.length ? '주소가 등록된 명함이 없거나 검색 결과가 없습니다.' : '저장된 명함이 없습니다. 아래 ②번에 주소를 한꺼번에 붙여넣어 보세요.') + '</div>';
+      return;
+    }
+    box.innerHTML = withAddr.map(function (c) {
+      var chk = state.routePickedIds[c.id] ? ' checked' : '';
+      var title = [c.company, c.name].filter(Boolean).join(' · ') || '이름 없음';
+      return '<label class="pick-row"><input type="checkbox" data-pick="' + esc(c.id) + '"' + chk + ' style="margin-top:3px;" /><div><div style="font-weight:700; color:#0f172a;">' + esc(title) + '</div><div style="font-size:12px; color:#475569;">📍 ' + esc(cleanAddr(c.address)) + '</div></div></label>';
+    }).join('');
+    box.querySelectorAll('[data-pick]').forEach(function (el) {
+      el.addEventListener('change', function () {
+        var cid = this.getAttribute('data-pick');
+        if (this.checked) state.routePickedIds[cid] = true;
+        else delete state.routePickedIds[cid];
+      });
+    });
+  }
+  function renderRoute() {
+    var hero = document.getElementById('routeHeroContainer');
+    var listBox = document.getElementById('routeListContainer');
+    var progLbl = document.getElementById('routeProgressLabel');
+    var progFill = document.getElementById('routeProgressFill');
+    var gAll = document.getElementById('btnRouteGoogleAll');
+    if (!hero || !listBox) return;
+
+    var total = state.routeStops.length;
+    var doneCnt = state.routeStops.filter(function (s) { return s.done; }).length;
+    var pct = total ? Math.round(doneCnt * 100 / total) : 0;
+    if (progLbl) progLbl.textContent = '(' + doneCnt + ' / ' + total + ' 완료)';
+    if (progFill) progFill.style.width = pct + '%';
+
+    var remaining = state.routeStops.filter(function (s) { return !s.done; });
+    if (gAll) {
+      if (remaining.length >= 2) {
+        gAll.href = googleMultiRouteUrl(remaining);
+        gAll.style.display = 'inline-flex';
+        gAll.textContent = '🗺 전체 경로 지도 (' + Math.min(remaining.length, 10) + '곳)';
+      } else {
+        gAll.style.display = 'none';
+      }
+    }
+
+    var nextIdx = -1;
+    for (var i = 0; i < state.routeStops.length; i++) {
+      if (!state.routeStops[i].done) { nextIdx = i; break; }
+    }
+
+    if (!total) {
+      hero.innerHTML = '';
+      listBox.innerHTML = '<div class="empty" style="padding:20px 12px;"><div style="font-size:30px; margin-bottom:6px;">🚚</div><div style="font-weight:800; margin-bottom:4px;">등록된 납품지가 없습니다</div><div style="font-size:12px; color:#64748b;">아래에서 명함을 여러 개 선택하거나 주소를 한꺼번에 붙여넣어 순서대로 길찾기를 시작하세요.</div></div>';
+      var addBox = document.getElementById('routeAddBox');
+      if (addBox) addBox.open = true;
+      return;
+    }
+
+    if (nextIdx >= 0) {
+      var cur = state.routeStops[nextIdx];
+      var phoneBtn = cur.phone ? '<a class="btn btn-call btn-sm" href="tel:' + esc(digitsOnly(cur.phone)) + '">📞 전화</a>' : '';
+      hero.innerHTML =
+        '<div class="route-hero">' +
+        '<div style="font-size:12px; font-weight:700; color:#bfdbfe; margin-bottom:4px;">🚚 현재 목적지 · ' + (nextIdx + 1) + ' / ' + total + '번째</div>' +
+        '<div style="font-size:20px; font-weight:800; margin-bottom:4px;">' + esc(cur.name) + '</div>' +
+        '<div style="font-size:13px; color:#e0f2fe; margin-bottom:6px;">📍 ' + esc(cleanAddr(cur.address)) + '</div>' +
+        (cur.phone ? '<div style="font-size:13px; color:#e0f2fe; margin-bottom:4px;">📱 ' + esc(cur.phone) + '</div>' : '') +
+        (cur.memo ? '<div style="font-size:12px; background:rgba(255,255,255,0.16); padding:5px 8px; border-radius:8px; margin-bottom:8px;">📝 ' + esc(cur.memo) + '</div>' : '') +
+        '<div class="row" style="margin:10px 0 8px;">' +
+        '<a class="btn btn-naver btn-sm" href="' + esc(naverAppUrl(cur.address)) + '">🗺 네이버 앱</a>' +
+        '<a class="btn btn-outline btn-sm" href="' + esc(naverUrl(cur.address)) + '" target="_blank" rel="noopener noreferrer">네이버 웹</a>' +
+        '<a class="btn btn-outline btn-sm" href="' + esc(kakaoMapUrl(cur.address)) + '" target="_blank" rel="noopener noreferrer">🗺 카카오맵</a>' +
+        '<a class="btn btn-outline btn-sm" href="' + esc(tmapUrl(cur.address)) + '">🚗 티맵</a>' +
+        phoneBtn +
+        '<button type="button" class="btn btn-outline btn-sm" id="btnHeroCopyAddr">📋 복사</button>' +
+        '</div>' +
+        '<button type="button" class="btn btn-naver" id="btnHeroCompleteNext" style="width:100%; font-size:14px; padding:11px; border:2px solid rgba(255,255,255,0.4);">✅ ' + (nextIdx + 1) + '번 납품 완료 → 다음 곳으로</button>' +
+        '</div>';
+      var hc = document.getElementById('btnHeroCopyAddr');
+      if (hc) hc.addEventListener('click', function () { copyText(cleanAddr(cur.address), '현재 목적지 주소가 복사되었습니다.'); });
+      var hn = document.getElementById('btnHeroCompleteNext');
+      if (hn) hn.addEventListener('click', function () {
+        toggleRouteDone(cur.id);
+        var nextStop = null;
+        for (var k = 0; k < state.routeStops.length; k++) if (!state.routeStops[k].done) { nextStop = state.routeStops[k]; break; }
+        showToast(nextStop ? ('완료! 다음 목적지: ' + nextStop.name) : '🎉 모든 납품을 완료했습니다!');
+      });
+    } else {
+      hero.innerHTML =
+        '<div class="route-hero done">' +
+        '<div style="font-size:18px; font-weight:800; margin-bottom:4px;">🎉 오늘 납품 ' + total + '곳을 모두 완료했습니다!</div>' +
+        '<div style="font-size:13px; color:#d1fae5;">같은 동선을 다시 쓰려면 [🔄 미완료 리셋], 새로 시작하려면 [전체 비우기]를 눌러주세요.</div>' +
+        '</div>';
+    }
+
+    listBox.innerHTML = state.routeStops.map(function (s, idx) {
+      var cls = 'route-item' + (s.done ? ' done' : (idx === nextIdx ? ' active' : ''));
+      var phoneA = s.phone ? '<a class="btn btn-call btn-sm" href="tel:' + esc(digitsOnly(s.phone)) + '">📞</a>' : '';
+      return '<div class="' + cls + '">' +
+        '<div class="row-between" style="align-items:flex-start; flex-wrap:nowrap;">' +
+        '<div style="display:flex; align-items:flex-start; gap:8px; min-width:0; flex:1;">' +
+        '<input type="checkbox" data-rdone="' + esc(s.id) + '"' + (s.done ? ' checked' : '') + ' style="margin-top:5px; width:18px; height:18px; flex-shrink:0;" />' +
+        '<span class="route-step-badge">' + (s.done ? '✓' : (idx + 1)) + '</span>' +
+        '<div style="min-width:0; flex:1;">' +
+        '<div class="route-name" style="font-weight:800; font-size:14px;">' + esc(s.name) + '</div>' +
+        '<div style="font-size:12px; color:#475569; word-break:break-word;">📍 ' + esc(cleanAddr(s.address)) + '</div>' +
+        (s.phone ? '<div style="font-size:12px; color:#475569;">📱 ' + esc(s.phone) + '</div>' : '') +
+        (s.memo ? '<div style="font-size:12px; color:#1e40af;">📝 ' + esc(s.memo) + '</div>' : '') +
+        '</div></div>' +
+        '<div style="display:flex; flex-direction:column; gap:4px; flex-shrink:0;">' +
+        '<button type="button" class="btn btn-outline btn-sm" data-rup="' + idx + '" style="min-height:28px; padding:2px 8px;"' + (idx === 0 ? ' disabled' : '') + '>▲</button>' +
+        '<button type="button" class="btn btn-outline btn-sm" data-rdown="' + idx + '" style="min-height:28px; padding:2px 8px;"' + (idx === total - 1 ? ' disabled' : '') + '>▼</button>' +
+        '</div></div>' +
+        '<div class="row" style="margin-top:8px; padding-top:8px; border-top:1px solid #f1f5f9;">' +
+        '<a class="btn btn-naver btn-sm" href="' + esc(naverAppUrl(s.address)) + '">🗺 네이버</a>' +
+        '<a class="btn btn-outline btn-sm" href="' + esc(kakaoMapUrl(s.address)) + '" target="_blank" rel="noopener noreferrer">카카오맵</a>' +
+        '<a class="btn btn-outline btn-sm" href="' + esc(tmapUrl(s.address)) + '">티맵</a>' +
+        phoneA +
+        '<button type="button" class="btn btn-danger-soft btn-sm" data-rdel="' + esc(s.id) + '" style="margin-left:auto;">✕</button>' +
+        '</div></div>';
+    }).join('');
+
+    listBox.querySelectorAll('[data-rdone]').forEach(function (el) {
+      el.addEventListener('change', function () { toggleRouteDone(this.getAttribute('data-rdone')); });
+    });
+    listBox.querySelectorAll('[data-rup]').forEach(function (el) {
+      el.addEventListener('click', function () { moveRouteStop(parseInt(this.getAttribute('data-rup'), 10), -1); });
+    });
+    listBox.querySelectorAll('[data-rdown]').forEach(function (el) {
+      el.addEventListener('click', function () { moveRouteStop(parseInt(this.getAttribute('data-rdown'), 10), 1); });
+    });
+    listBox.querySelectorAll('[data-rdel]').forEach(function (el) {
+      el.addEventListener('click', function () { deleteRouteStop(this.getAttribute('data-rdel')); });
+    });
+  }
+
   function openConfirm(title, msg, btnLabel, btnClass, onConfirm) {
     state.pendingConfirm = onConfirm;
     var ct = document.getElementById('confirmTitle'); if (ct) ct.textContent = title || '확인';
@@ -1251,7 +1600,7 @@
     if (c.fax) rows.push('<div><strong>팩스:</strong> ' + esc(c.fax) + '</div>');
     if (c.email) rows.push('<div><strong>이메일:</strong> <a href="mailto:' + esc(c.email) + '">' + esc(c.email) + '</a></div>');
     if (c.website) rows.push('<div><strong>웹사이트:</strong> <a href="' + esc(normUrl(c.website)) + '" target="_blank" rel="noopener noreferrer">' + esc(c.website) + '</a></div>');
-    if (c.address) rows.push('<div style="margin-top:6px;"><strong>주소:</strong> ' + esc(c.address) + '<div class="row" style="margin-top:6px;"><a class="btn btn-naver btn-sm" href="' + esc(naverUrl(c.address)) + '" target="_blank" rel="noopener noreferrer">🗺 네이버 길찾기</a><a class="btn btn-outline btn-sm" href="' + esc(naverAppUrl(c.address)) + '">네이버 앱</a><a class="btn btn-outline btn-sm" href="' + esc(kakaoMapUrl(c.address)) + '" target="_blank" rel="noopener noreferrer">🗺 카카오맵</a><button type="button" class="btn btn-outline btn-sm" id="btnCopyAddr">📋 복사</button></div></div>');
+    if (c.address) rows.push('<div style="margin-top:6px;"><strong>주소:</strong> ' + esc(c.address) + '<div class="row" style="margin-top:6px;"><a class="btn btn-naver btn-sm" href="' + esc(naverUrl(c.address)) + '" target="_blank" rel="noopener noreferrer">🗺 네이버 길찾기</a><a class="btn btn-outline btn-sm" href="' + esc(naverAppUrl(c.address)) + '">네이버 앱</a><a class="btn btn-outline btn-sm" href="' + esc(kakaoMapUrl(c.address)) + '" target="_blank" rel="noopener noreferrer">🗺 카카오맵</a><a class="btn btn-outline btn-sm" href="' + esc(tmapUrl(c.address)) + '">🚗 티맵</a><button type="button" class="btn btn-soft btn-sm" id="btnAddDetailToRoute">🚚 납품 추가</button><button type="button" class="btn btn-outline btn-sm" id="btnCopyAddr">📋 복사</button></div></div>');
     if (c.memo) rows.push('<div style="margin-top:6px;white-space:pre-line;"><strong>메모:</strong> ' + esc(c.memo) + '</div>');
 
     document.getElementById('detailModalBody').innerHTML =
@@ -1265,6 +1614,11 @@
       '<div class="row-between"><div class="row"><button type="button" class="btn btn-primary btn-sm" id="btnVcf">📱 연락처 저장(.vcf)</button><button type="button" class="btn btn-soft btn-sm" id="btnShareCard">📤 명함 공유</button><button type="button" class="btn btn-outline btn-sm" id="btnEdit">✏️ 수정</button></div><button type="button" class="btn btn-danger-soft btn-sm" id="btnDel">🗑 삭제</button></div>';
 
     var ca = document.getElementById('btnCopyAddr'); if (ca) ca.addEventListener('click', function () { copyText(cleanAddr(c.address), '주소가 복사되었습니다.'); });
+    var ar = document.getElementById('btnAddDetailToRoute'); if (ar) ar.addEventListener('click', function () {
+      var label = [c.company, c.name].filter(Boolean).join(' ') || '납품지';
+      addRouteStops([{ name: label, address: c.address, phone: c.mobile || c.tel || c.dir || '', memo: '', cardId: c.id }]);
+      showToast('납품 동선에 추가되었습니다.');
+    });
     document.getElementById('btnVcf').addEventListener('click', function () { downloadBlob(vc, (c.name||'contact') + '.vcf', 'text/vcard;charset=utf-8'); showToast('연락처 파일(.vcf) 저장 완료 — 파일을 열면 휴대폰 연락처에 등록됩니다.'); });
     document.getElementById('btnShareCard').addEventListener('click', function () { shareCardInfo(c); });
     document.getElementById('btnEdit').addEventListener('click', function () { document.getElementById('detailModal').classList.remove('show'); fillForm(c, true); switchTab('manual'); });
@@ -2241,6 +2595,71 @@
       }
     });
 
+    // Delivery Route
+    document.getElementById('routeCardFilter').addEventListener('input', function () {
+      state.routeCardFilter = this.value;
+      renderRouteCardPicker();
+    });
+    document.getElementById('btnRouteAddPicked').addEventListener('click', function () {
+      var picked = state.cards.filter(function (c) { return state.routePickedIds[c.id] && c.address; });
+      if (!picked.length) { showToast('추가할 명함을 먼저 체크해 주세요.'); return; }
+      var n = addRouteStops(picked.map(function (c) {
+        return { name: [c.company, c.name].filter(Boolean).join(' ') || '납품지', address: c.address, phone: c.mobile || c.tel || c.dir || '', memo: '', cardId: c.id };
+      }));
+      state.routePickedIds = {};
+      renderRouteCardPicker();
+      showToast(n + '곳을 납품 동선에 추가했습니다.');
+    });
+    document.getElementById('btnRoutePickClear').addEventListener('click', function () {
+      state.routePickedIds = {};
+      renderRouteCardPicker();
+    });
+    document.getElementById('btnRouteAddBatch').addEventListener('click', function () {
+      var raw = document.getElementById('routeBatchInput').value;
+      var items = parseBatchRouteText(raw);
+      if (!items.length) { showToast('추가할 주소를 한 줄에 한 곳씩 입력해 주세요.'); return; }
+      var n = addRouteStops(items);
+      document.getElementById('routeBatchInput').value = '';
+      showToast(n + '곳을 한꺼번에 동선에 추가했습니다.');
+    });
+    document.getElementById('btnRouteBatchClear').addEventListener('click', function () {
+      document.getElementById('routeBatchInput').value = '';
+    });
+    document.getElementById('btnRouteAddOne').addEventListener('click', function () {
+      var addr = document.getElementById('rAddr').value.trim();
+      if (!addr) { showToast('납품 주소를 입력해 주세요.'); return; }
+      addRouteStops([{
+        name: document.getElementById('rName').value.trim(),
+        address: addr,
+        phone: document.getElementById('rPhone').value.trim(),
+        memo: document.getElementById('rMemo').value.trim()
+      }]);
+      document.getElementById('rName').value = '';
+      document.getElementById('rPhone').value = '';
+      document.getElementById('rAddr').value = '';
+      document.getElementById('rMemo').value = '';
+      showToast('납품지가 추가되었습니다.');
+    });
+    document.getElementById('btnRouteResetDone').addEventListener('click', function () {
+      if (!state.routeStops.length) return;
+      state.routeStops.forEach(function (s) { s.done = false; });
+      saveRouteStops(); renderRoute();
+      showToast('모든 납품지를 미완료로 초기화했습니다.');
+    });
+    document.getElementById('btnRouteClearDone').addEventListener('click', function () {
+      var before = state.routeStops.length;
+      state.routeStops = state.routeStops.filter(function (s) { return !s.done; });
+      saveRouteStops(); renderRoute();
+      showToast((before - state.routeStops.length) > 0 ? '완료된 항목을 삭제했습니다.' : '완료된 항목이 없습니다.');
+    });
+    document.getElementById('btnRouteClearAll').addEventListener('click', function () {
+      if (!state.routeStops.length) return;
+      openConfirm('납품 동선 비우기', '등록된 납품지 ' + state.routeStops.length + '곳을 모두 삭제할까요?', '전체 삭제', 'btn-danger', function () {
+        state.routeStops = []; saveRouteStops(); renderRoute();
+        showToast('납품 동선을 비웠습니다.');
+      });
+    });
+
     // Static initial empty buttons
     var ob0 = document.getElementById('btnEmptyGoOcr'); if (ob0) ob0.addEventListener('click', function () { switchTab('ocr'); });
     var qb0 = document.getElementById('btnEmptyGoQr'); if (qb0) qb0.addEventListener('click', function () { switchTab('qr'); });
@@ -2255,6 +2674,9 @@
     deduplicateCards: deduplicateCards,
     addCard: addCard,
     getCards: function () { return state.cards.slice(); },
+    parseBatchRouteText: parseBatchRouteText,
+    addRouteStops: addRouteStops,
+    getRouteStops: function () { return state.routeStops.slice(); },
     safeStorageGet: safeStorageGet,
     safeStorageSet: safeStorageSet
   };
@@ -2322,12 +2744,14 @@
     storageOk = probeStorage();
     document.getElementById('storageStatus').textContent = storageOk ? '● 정상 저장 모드' : '● 임시 메모리 모드';
     state.cards = loadCards();
+    state.routeStops = loadRouteStops();
     bind();
     syncOcrEngineUi();
     setupInAppBanner();
     probeServerAiProxy();
     setupPwa();
     renderWallet();
+    renderRoute();
   } catch (err) {
     var main = document.getElementById('appMain');
     if (main) main.innerHTML = '<div class="box"><strong>실행 오류 안내:</strong> ' + esc(err && err.message ? err.message : String(err)) + '</div>';
