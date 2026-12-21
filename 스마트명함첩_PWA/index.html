@@ -160,14 +160,15 @@
     min-height: 200px; display: flex; align-items: center; justify-content: center;
     padding: 10px; margin-bottom: 10px; text-align: center; overflow: hidden;
   }
-  .media-box video, .media-box canvas { max-width: 100%; max-height: 360px; width: auto; height: auto; border-radius: 8px; object-fit: contain; }
+  .media-box.cam-on { background: #000000 !important; border-color: #1e3a8a !important; padding: 0; }
+  .media-box video { width: 100%; min-height: 240px; max-height: 380px; height: auto; border-radius: 10px; object-fit: cover; background: #000000; position: relative; z-index: 1; }
+  .media-box canvas { max-width: 100%; max-height: 360px; width: auto; height: auto; border-radius: 8px; object-fit: contain; }
   .cam-guide {
-    position: absolute; pointer-events: none; display: none;
-    border: 2px solid #03c75a; border-radius: 12px;
-    box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.32);
+    position: absolute; pointer-events: none; display: none; z-index: 2;
+    border: 2px dashed rgba(3, 199, 90, 0.9); border-radius: 12px; background: transparent;
   }
-  .cam-guide.qr { width: 170px; height: 170px; }
-  .cam-guide.card { width: 82%; max-width: 320px; height: 66%; max-height: 200px; }
+  .cam-guide.qr { width: 180px; height: 180px; }
+  .cam-guide.card { width: 86%; max-width: 340px; height: 68%; max-height: 210px; }
   .cam-guide.show { display: block; }
   .preview {
     background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px;
@@ -392,7 +393,7 @@
     <div class="box">
       <h2 class="box-h">📷 QR 코드 스캐너</h2>
       <p class="box-p">후면 카메라 실시간 스캔(BarcodeDetector / jsQR 지연 로드) 또는 사진 업로드로 vCard 2.1/3.0/4.0, MECARD, URL을 해석합니다.</p>
-      <div class="media-box">
+      <div class="media-box" id="qrMediaBox">
         <video id="qrVideo" autoplay playsinline webkit-playsinline muted style="display:none;"></video>
         <div class="cam-guide qr" id="qrGuide"></div>
         <div id="qrPh">📲 [실시간 스캔]을 누르거나 QR 사진을 선택하세요.</div>
@@ -466,7 +467,7 @@
           </div>
         </div>
       </details>
-      <div class="media-box" style="background:#f8fafc; color:#475569; border:1px dashed #cbd5e1;">
+      <div class="media-box" id="ocrMediaBox" style="background:#f8fafc; color:#475569; border:1px dashed #cbd5e1;">
         <video id="ocrVideo" autoplay playsinline webkit-playsinline muted style="display:none;"></video>
         <div class="cam-guide card" id="ocrGuide"></div>
         <canvas id="ocrCanvas" style="display:none;"></canvas>
@@ -1889,6 +1890,7 @@
     if (state.qrStream) { try { state.qrStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} state.qrStream = null; }
     var v = document.getElementById('qrVideo');
     if (v) { v.onloadedmetadata = null; v.srcObject = null; v.style.display = 'none'; }
+    var mb = document.getElementById('qrMediaBox'); if (mb) mb.classList.remove('cam-on');
     var g = document.getElementById('qrGuide'); if (g) g.classList.remove('show');
     document.getElementById('qrPh').style.display = 'block';
     document.getElementById('btnStartQrCam').style.display = 'inline-flex';
@@ -1946,6 +1948,7 @@
       document.getElementById('btnStartQrCam').style.display = 'none';
       var sn = document.getElementById('btnSnapQrCam'); if (sn) sn.style.display = 'inline-flex';
       document.getElementById('btnStopQrCam').style.display = 'inline-flex';
+      var mb = document.getElementById('qrMediaBox'); if (mb) mb.classList.add('cam-on');
       var g = document.getElementById('qrGuide'); if (g) g.classList.add('show');
       return attachVideoStream(v, st);
     }).then(function () {
@@ -2017,6 +2020,7 @@
     if (state.ocrStream) { try { state.ocrStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} state.ocrStream = null; }
     var v = document.getElementById('ocrVideo');
     if (v) { v.onloadedmetadata = null; v.srcObject = null; v.style.display = 'none'; }
+    var mb = document.getElementById('ocrMediaBox'); if (mb) mb.classList.remove('cam-on');
     var g = document.getElementById('ocrGuide'); if (g) g.classList.remove('show');
     var sb = document.getElementById('btnStartOcrCam'); if (sb) sb.style.display = 'inline-flex';
     var sn = document.getElementById('btnSnapOcrCam'); if (sn) sn.style.display = 'none';
@@ -2051,6 +2055,7 @@
       document.getElementById('btnStartOcrCam').style.display = 'none';
       document.getElementById('btnSnapOcrCam').style.display = 'inline-flex';
       document.getElementById('btnStopOcrCam').style.display = 'inline-flex';
+      var mb = document.getElementById('ocrMediaBox'); if (mb) mb.classList.add('cam-on');
       var g = document.getElementById('ocrGuide'); if (g) g.classList.add('show');
       return attachVideoStream(v, st);
     }).then(function () {
@@ -2129,20 +2134,16 @@
   }
   function snapOcrCam() {
     var v = document.getElementById('ocrVideo');
-    if (!v || !v.videoWidth || !v.videoHeight) { showToast('카메라 화면 준비 중입니다.'); return; }
+    if (!v || !v.videoWidth || !v.videoHeight) { showToast('카메라 화면이 아직 준비 중입니다. 잠시 후 다시 눌러주세요.'); return; }
     var tc = document.createElement('canvas');
     tc.width = v.videoWidth; tc.height = v.videoHeight;
-    tc.getContext('2d').drawImage(v, 0, 0);
-    var img = new Image();
-    img.onload = function () {
-      clearOcrObjectUrl();
-      state.ocrImage = img; state.ocrRotation = 0; state.ocrEnhanced = false;
-      stopOcrCam();
-      drawOcr();
-      setOcrActionButtons(true);
-      setOcrStatus('촬영 완료! [' + (hasAiEngine() ? '✨ AI 정밀 추출' : '✨ 정밀 OCR 추출') + ']을 눌러주세요.', '');
-    };
-    img.src = tc.toDataURL('image/jpeg', 0.94);
+    tc.getContext('2d').drawImage(v, 0, 0, tc.width, tc.height);
+    clearOcrObjectUrl();
+    state.ocrImage = tc; state.ocrRotation = 0; state.ocrEnhanced = false;
+    stopOcrCam();
+    drawOcr();
+    setOcrActionButtons(true);
+    setOcrStatus('촬영 완료! [' + (hasAiEngine() ? '✨ AI 정밀 추출' : '✨ 정밀 OCR 추출') + ']을 눌러주세요.', 'ok');
   }
   function handleOcrFile(file, inputEl) {
     if (!file) return;
