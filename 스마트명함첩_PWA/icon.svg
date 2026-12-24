@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="iconClip"><path d="M512.00 256.00 L511.76 334.21 L511.05 361.62 L509.85 381.79 L508.17 398.24 L506.00 412.29 L503.34 424.60 L500.17 435.56 L496.48 445.39 L492.26 454.27 L487.49 462.31 L482.14 469.60 L476.19 476.19 L469.60 482.14 L462.31 487.49 L454.27 492.26 L445.39 496.48 L435.56 500.17 L424.60 503.34 L412.29 506.00 L398.24 508.17 L381.79 509.85 L361.62 511.05 L334.21 511.76 L256.00 512.00 L177.79 511.76 L150.38 511.05 L130.21 509.85 L113.76 508.17 L99.71 506.00 L87.40 503.34 L76.44 500.17 L66.61 496.48 L57.73 492.26 L49.69 487.49 L42.40 482.14 L35.81 476.19 L29.86 469.60 L24.51 462.31 L19.74 454.27 L15.52 445.39 L11.83 435.56 L8.66 424.60 L6.00 412.29 L3.83 398.24 L2.15 381.79 L0.95 361.62 L0.24 334.21 L0.00 256.00 L0.24 177.79 L0.95 150.38 L2.15 130.21 L3.83 113.76 L6.00 99.71 L8.66 87.40 L11.83 76.44 L15.52 66.61 L19.74 57.73 L24.51 49.69 L29.86 42.40 L35.81 35.81 L42.40 29.86 L49.69 24.51 L57.73 19.74 L66.61 15.52 L76.44 11.83 L87.40 8.66 L99.71 6.00 L113.76 3.83 L130.21 2.15 L150.38 0.95 L177.79 0.24 L256.00 0.00 L334.21 0.24 L361.62 0.95 L381.79 2.15 L398.24 3.83 L412.29 6.00 L424.60 8.66 L435.56 11.83 L445.39 15.52 L454.27 19.74 L462.31 24.51 L469.60 29.86 L476.19 35.81 L482.14 42.40 L487.49 49.69 L492.26 57.73 L496.48 66.61 L500.17 76.44 L503.34 87.40 L506.00 99.71 L508.17 113.76 L509.85 130.21 L511.05 150.38 L511.76 177.79 Z" /></clipPath>
+    <linearGradient id="bgGrad" x1="14.6%" y1="14.6%" x2="85.4%" y2="85.4%"><stop offset="0%" stop-color="#1d4ed8"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient>
+    <linearGradient id="glossGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="vigGrad" cx="50%" cy="50%" r="72%">
+      <stop offset="40%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.34"/>
+    </radialGradient>
+    <filter id="fgShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="11" flood-color="#000000" flood-opacity="0.28"/>
+    </filter>
+    <filter id="badgeShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#000000" flood-opacity="0.32"/>
+    </filter>
+    
+  </defs>
+  <g clip-path="url(#iconClip)">
+    <rect width="512" height="512" fill="url(#bgGrad)"/>
+    
+    <rect width="512" height="282" fill="url(#glossGrad)"/>
+    
+    <g transform="translate(256 256) rotate(0)" fill="#ffffff" text-anchor="middle" dominant-baseline="central" filter="url(#fgShadow)">
+          <text y="-25.4" font-family="&quot;Pretendard&quot;, -apple-system, BlinkMacSystemFont, &quot;Malgun Gothic&quot;, sans-serif" font-weight="800" font-size="95">스마트명함</text>
+          <text y="56.0" font-family="&quot;Pretendard&quot;, -apple-system, BlinkMacSystemFont, &quot;Malgun Gothic&quot;, sans-serif" font-weight="700" font-size="34" opacity="0.88">QR 명함</text>
+        </g>
+    
+  </g>
+  
+</svg>

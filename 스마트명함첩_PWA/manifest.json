@@ -1,13 +1,13 @@
 {
-  "name": "스마트 명함첩 v2",
-  "short_name": "스마트 명함첩",
-  "description": "QR 스캔, 실물 명함 촬영 OCR, 전화 걸기 및 네이버 길찾기를 지원하는 스마트 명함첩",
+  "name": "스마트명함",
+  "short_name": "스마트명함",
+  "description": "QR 스캔, 실물 명함 촬영 AI 인식, 납품 동선 다중 길찾기를 지원하는 스마트 명함첩",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f1f5f9",
-  "theme_color": "#1e3a8a",
+  "background_color": "#1d4ed8",
+  "theme_color": "#1d4ed8",
   "lang": "ko",
   "icons": [
     {

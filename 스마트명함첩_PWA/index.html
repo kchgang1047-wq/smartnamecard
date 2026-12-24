@@ -3,12 +3,16 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<meta name="theme-color" content="#1e3a8a" />
+<meta name="theme-color" content="#1d4ed8" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="스마트 명함첩" />
+<meta name="apple-mobile-web-app-title" content="스마트명함" />
 <link rel="manifest" href="./manifest.json" />
+<link rel="icon" href="./favicon.ico" sizes="any" />
+<link rel="icon" type="image/svg+xml" href="./icon.svg" />
+<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+<link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
 <title>스마트 명함첩 v2 (호환성 강화)</title>
@@ -334,11 +338,21 @@
   <section class="panel" id="panel-route">
     <div id="routeHeroContainer"></div>
 
+    <div class="box" id="routeMultiBox" style="display:none;">
+      <div class="row-between" style="margin-bottom:6px;">
+        <h2 class="box-h" style="margin:0;">🚀 네이버 · 카카오 다중 경유지 길찾기</h2>
+        <button type="button" class="btn btn-primary btn-sm" id="btnRouteOptimize">🧭 가까운 순 정렬</button>
+      </div>
+      <div style="font-size:12px; color:#475569; margin-bottom:8px;">네이버·카카오 앱은 1회 최대 <strong>6곳</strong>(경유 5+도착 1)까지 지원해 구간별로 자동 분할됩니다.</div>
+      <div id="routeMultiChunks"></div>
+      <div class="note" id="routeMultiStatus" style="display:none;"></div>
+    </div>
+
     <div class="box">
       <div class="row-between" style="margin-bottom:8px;">
         <h2 class="box-h" style="margin:0;">🚚 납품 순서 목록 <span style="font-size:13px; color:#1e40af;" id="routeProgressLabel">(0 / 0 완료)</span></h2>
         <div class="row">
-          <a class="btn btn-soft btn-sm" id="btnRouteGoogleAll" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">🗺 전체 경로 지도</a>
+          <a class="btn btn-soft btn-sm" id="btnRouteGoogleAll" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">🗺 구글 전체</a>
           <button type="button" class="btn btn-outline btn-sm" id="btnRouteResetDone">🔄 미완료 리셋</button>
           <button type="button" class="btn btn-outline btn-sm" id="btnRouteClearDone">완료 삭제</button>
           <button type="button" class="btn btn-danger-soft btn-sm" id="btnRouteClearAll">전체 비우기</button>
@@ -601,6 +615,7 @@
   var ACCESS_CODE_STORAGE = 'smart_bizcard_access_code_v2';
   var ROUTE_STORAGE_KEY = 'smart_bizcard_route_v2';
   var SERVER_OCR_ENDPOINT = '/.netlify/functions/ocr';
+  var SERVER_GEOCODE_ENDPOINT = '/.netlify/functions/geocode';
 
   var state = {
     cards: [], filter: 'all', search: '', activeTab: 'wallet',
@@ -1339,7 +1354,7 @@
     var addr = String(raw.address || '').trim();
     if (!addr) return null;
     var name = String(raw.name || '').trim() || cleanAddr(addr).slice(0, 18);
-    return {
+    var st = {
       id: String(raw.id || ('r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))),
       name: name,
       address: addr,
@@ -1348,6 +1363,10 @@
       done: Boolean(raw.done),
       cardId: String(raw.cardId || '')
     };
+    if (typeof raw.lat === 'number' && typeof raw.lng === 'number' && isFinite(raw.lat) && isFinite(raw.lng)) {
+      st.lat = raw.lat; st.lng = raw.lng;
+    }
+    return st;
   }
   function loadRouteStops() {
     try {
@@ -1441,6 +1460,208 @@
     saveRouteStops();
     renderRoute();
   }
+  function setRouteMultiStatus(msg, tone) {
+    var el = document.getElementById('routeMultiStatus');
+    if (!el) return;
+    if (!msg) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    el.textContent = msg;
+    el.className = 'note' + (tone === 'err' ? ' err' : (tone === 'ok' ? ' ok' : ''));
+  }
+  function getCurrentGpsPos(timeoutMs) {
+    return new Promise(function (resolve) {
+      if (!navigator || !navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
+        resolve(null); return;
+      }
+      var settled = false;
+      var finish = function (val) { if (!settled) { settled = true; resolve(val); } };
+      setTimeout(function () { finish(null); }, timeoutMs || 2500);
+      try {
+        navigator.geolocation.getCurrentPosition(
+          function (pos) {
+            if (pos && pos.coords && isFinite(pos.coords.latitude) && isFinite(pos.coords.longitude)) {
+              finish({ lat: pos.coords.latitude, lng: pos.coords.longitude, name: '현재 위치' });
+            } else finish(null);
+          },
+          function () { finish(null); },
+          { enableHighAccuracy: false, timeout: timeoutMs || 2500, maximumAge: 60000 }
+        );
+      } catch (e) { finish(null); }
+    });
+  }
+  function distKm(lat1, lng1, lat2, lng2) {
+    var R = 6371, rad = Math.PI / 180;
+    var dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+  function buildNaverMultiUrl(stops, startPos) {
+    var valid = (stops || []).filter(function (s) { return typeof s.lat === 'number' && typeof s.lng === 'number'; }).slice(0, 6);
+    if (!valid.length) return '';
+    var p = [];
+    if (startPos && typeof startPos.lat === 'number' && typeof startPos.lng === 'number') {
+      p.push('slat=' + startPos.lat.toFixed(6));
+      p.push('slng=' + startPos.lng.toFixed(6));
+      p.push('sname=' + encodeURIComponent(startPos.name || '현재 위치'));
+    }
+    var via = valid.slice(0, -1);
+    for (var i = 0; i < via.length; i++) {
+      var n = i + 1;
+      p.push('v' + n + 'lat=' + via[i].lat.toFixed(6));
+      p.push('v' + n + 'lng=' + via[i].lng.toFixed(6));
+      p.push('v' + n + 'name=' + encodeURIComponent(via[i].name || ('경유지' + n)));
+    }
+    var dest = valid[valid.length - 1];
+    p.push('dlat=' + dest.lat.toFixed(6));
+    p.push('dlng=' + dest.lng.toFixed(6));
+    p.push('dname=' + encodeURIComponent(dest.name || '도착지'));
+    p.push('appname=cardv2');
+    return 'nmap://route/car?' + p.join('&');
+  }
+  function buildKakaoMultiUrl(stops, startPos) {
+    var valid = (stops || []).filter(function (s) { return typeof s.lat === 'number' && typeof s.lng === 'number'; }).slice(0, 6);
+    if (!valid.length) return '';
+    var p = [];
+    if (startPos && typeof startPos.lat === 'number' && typeof startPos.lng === 'number') {
+      p.push('sp=' + startPos.lat.toFixed(6) + ',' + startPos.lng.toFixed(6));
+      p.push('sn=' + encodeURIComponent(startPos.name || '현재 위치'));
+    }
+    var via = valid.slice(0, -1);
+    for (var i = 0; i < via.length; i++) {
+      var suffix = i === 0 ? '' : String(i + 1);
+      p.push('vp' + suffix + '=' + via[i].lat.toFixed(6) + ',' + via[i].lng.toFixed(6));
+      p.push('vn' + suffix + '=' + encodeURIComponent(via[i].name || ('경유지' + (i + 1))));
+    }
+    var dest = valid[valid.length - 1];
+    p.push('ep=' + dest.lat.toFixed(6) + ',' + dest.lng.toFixed(6));
+    p.push('en=' + encodeURIComponent(dest.name || '도착지'));
+    p.push('by=car');
+    return 'kakaomap://route?' + p.join('&');
+  }
+  function geocodeSingleOsmClient(addr) {
+    var q = cleanAddr(addr).replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!q || typeof fetch !== 'function') return Promise.resolve(null);
+    return fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kr&q=' + encodeURIComponent(q))
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (arr) {
+        if (Array.isArray(arr) && arr.length && arr[0].lat && arr[0].lon) {
+          return { lat: parseFloat(arr[0].lat), lng: parseFloat(arr[0].lon) };
+        }
+        return null;
+      }).catch(function () { return null; });
+  }
+  function ensureStopsGeocoded(stops) {
+    var missing = (stops || []).filter(function (s) { return !(typeof s.lat === 'number' && typeof s.lng === 'number'); });
+    if (!missing.length) return Promise.resolve({ ok: true, failed: [] });
+    setRouteMultiStatus('주소 ' + missing.length + '곳을 위도·경도 좌표로 변환 중...', '');
+    var canServer = window.location && (window.location.protocol === 'https:' || window.location.protocol === 'http:') && typeof fetch === 'function';
+    var runClientFallback = function () {
+      var idx = 0, failed = [];
+      function next() {
+        if (idx >= missing.length) {
+          saveRouteStops(); renderRoute();
+          return Promise.resolve({ ok: failed.length === 0, failed: failed });
+        }
+        var st = missing[idx++];
+        setRouteMultiStatus('좌표 변환 중 (' + idx + '/' + missing.length + '): ' + st.name, '');
+        return geocodeSingleOsmClient(st.address).then(function (pt) {
+          if (pt && isFinite(pt.lat) && isFinite(pt.lng)) { st.lat = pt.lat; st.lng = pt.lng; }
+          else failed.push(st);
+          return next();
+        });
+      }
+      return next();
+    };
+    if (!canServer) return runClientFallback();
+    return fetch(SERVER_GEOCODE_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ addresses: missing.map(function (s) { return s.address; }) })
+    }).then(function (res) {
+      if (!res.ok) throw new Error('server_unavailable');
+      return res.json();
+    }).then(function (body) {
+      if (!body || !body.ok || !Array.isArray(body.results)) throw new Error('bad_response');
+      var failed = [];
+      for (var i = 0; i < missing.length; i++) {
+        var r = body.results[i];
+        if (r && r.ok && typeof r.lat === 'number' && typeof r.lng === 'number') {
+          missing[i].lat = r.lat; missing[i].lng = r.lng;
+        } else {
+          failed.push(missing[i]);
+        }
+      }
+      saveRouteStops(); renderRoute();
+      return { ok: failed.length === 0, failed: failed, kakaoEnabled: Boolean(body.kakaoEnabled) };
+    }).catch(function () {
+      return runClientFallback();
+    });
+  }
+  function launchMultiNav(provider, chunkIndex) {
+    var remaining = state.routeStops.filter(function (s) { return !s.done; });
+    var startIdx = chunkIndex * 6;
+    var chunk = remaining.slice(startIdx, startIdx + 6);
+    if (!chunk.length) { showToast('길찾기할 납품지가 없습니다.'); return; }
+    return ensureStopsGeocoded(chunk).then(function (geo) {
+      var valid = chunk.filter(function (s) { return typeof s.lat === 'number' && typeof s.lng === 'number'; });
+      if (!valid.length) {
+        var failNames = (geo.failed || chunk).map(function (s) { return s.name; }).join(', ');
+        setRouteMultiStatus('❌ 좌표 변환 실패: ' + failNames + ' — 도로명 주소로 확인하거나 Netlify에 KAKAO_REST_API_KEY를 설정해 주세요.', 'err');
+        showToast('좌표 변환에 실패했습니다.');
+        return;
+      }
+      if (geo.failed && geo.failed.length) {
+        var fn = geo.failed.map(function (s) { return s.name; }).join(', ');
+        setRouteMultiStatus('⚠️ 일부 주소(' + fn + ')는 좌표를 못 찾아 제외하고 ' + valid.length + '곳으로 길찾기를 엽니다.', 'err');
+      } else {
+        setRouteMultiStatus('✅ ' + valid.length + '곳 좌표 준비 완료! ' + (provider === 'naver' ? '네이버 지도' : '카카오맵') + ' 앱을 엽니다...', 'ok');
+      }
+      return getCurrentGpsPos(2200).then(function (gps) {
+        var url = provider === 'naver' ? buildNaverMultiUrl(valid, gps) : buildKakaoMultiUrl(valid, gps);
+        if (!url) return;
+        window.location.href = url;
+      });
+    });
+  }
+  function optimizeRouteOrder() {
+    var remaining = state.routeStops.filter(function (s) { return !s.done; });
+    if (remaining.length < 2) { showToast('정렬할 미완료 납품지가 2곳 이상 필요합니다.'); return; }
+    return ensureStopsGeocoded(remaining).then(function (geo) {
+      var withCoord = remaining.filter(function (s) { return typeof s.lat === 'number' && typeof s.lng === 'number'; });
+      var noCoord = remaining.filter(function (s) { return !(typeof s.lat === 'number' && typeof s.lng === 'number'); });
+      if (withCoord.length < 2) {
+        setRouteMultiStatus('❌ 좌표를 찾은 납품지가 2곳 미만이라 자동 정렬할 수 없습니다. 도로명 주소를 확인해 주세요.', 'err');
+        return;
+      }
+      return getCurrentGpsPos(2500).then(function (gps) {
+        var pool = withCoord.slice();
+        var ordered = [];
+        var curLat = gps ? gps.lat : pool[0].lat;
+        var curLng = gps ? gps.lng : pool[0].lng;
+        if (!gps) ordered.push(pool.shift());
+        var totalKm = 0;
+        while (pool.length) {
+          var bestIdx = 0, bestDist = Infinity;
+          for (var i = 0; i < pool.length; i++) {
+            var d = distKm(curLat, curLng, pool[i].lat, pool[i].lng);
+            if (d < bestDist) { bestDist = d; bestIdx = i; }
+          }
+          var pick = pool.splice(bestIdx, 1)[0];
+          totalKm += bestDist;
+          ordered.push(pick);
+          curLat = pick.lat; curLng = pick.lng;
+        }
+        var doneList = state.routeStops.filter(function (s) { return s.done; });
+        state.routeStops = doneList.concat(ordered).concat(noCoord);
+        saveRouteStops();
+        renderRoute();
+        var baseMsg = (gps ? '현재 위치 기준 ' : '첫 번째 납품지 기준 ') + ordered.length + '곳을 가까운 순으로 정렬했습니다 (직선 합계 약 ' + totalKm.toFixed(1) + 'km).';
+        if (noCoord.length) baseMsg += ' (좌표 미확인 ' + noCoord.length + '곳은 맨 뒤 배치)';
+        setRouteMultiStatus('✅ ' + baseMsg, 'ok');
+        showToast('가까운 순으로 동선 정렬 완료!');
+      });
+    });
+  }
   function renderRouteCardPicker() {
     var box = document.getElementById('routeCardPickList');
     if (!box) return;
@@ -1482,11 +1703,43 @@
     if (progFill) progFill.style.width = pct + '%';
 
     var remaining = state.routeStops.filter(function (s) { return !s.done; });
+    var multiBox = document.getElementById('routeMultiBox');
+    var multiChunks = document.getElementById('routeMultiChunks');
+    if (multiBox && multiChunks) {
+      if (remaining.length >= 2) {
+        multiBox.style.display = 'block';
+        var chunkHtml = [];
+        var numChunks = Math.ceil(remaining.length / 6);
+        for (var ci = 0; ci < numChunks; ci++) {
+          var fromN = ci * 6 + 1;
+          var toN = Math.min((ci + 1) * 6, remaining.length);
+          var label = numChunks > 1 ? ((ci + 1) + '구간 (' + fromN + '~' + toN + '번)') : (fromN + '~' + toN + '번 한 번에');
+          chunkHtml.push(
+            '<div class="row-between" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:8px 10px; margin-bottom:6px;">' +
+            '<span style="font-size:13px; font-weight:800; color:#0f172a;">' + esc(label) + '</span>' +
+            '<div class="row">' +
+            '<button type="button" class="btn btn-naver btn-sm" data-mnav="naver" data-mchunk="' + ci + '">🗺 네이버 다중</button>' +
+            '<button type="button" class="btn btn-primary btn-sm" data-mnav="kakao" data-mchunk="' + ci + '">🗺 카카오 다중</button>' +
+            '</div></div>'
+          );
+        }
+        multiChunks.innerHTML = chunkHtml.join('');
+        multiChunks.querySelectorAll('[data-mnav]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            launchMultiNav(this.getAttribute('data-mnav'), parseInt(this.getAttribute('data-mchunk'), 10));
+          });
+        });
+      } else {
+        multiBox.style.display = 'none';
+        multiChunks.innerHTML = '';
+        setRouteMultiStatus('', '');
+      }
+    }
     if (gAll) {
       if (remaining.length >= 2) {
         gAll.href = googleMultiRouteUrl(remaining);
         gAll.style.display = 'inline-flex';
-        gAll.textContent = '🗺 전체 경로 지도 (' + Math.min(remaining.length, 10) + '곳)';
+        gAll.textContent = '🗺 구글 전체 (' + Math.min(remaining.length, 10) + '곳)';
       } else {
         gAll.style.display = 'none';
       }
@@ -1551,7 +1804,7 @@
         '<input type="checkbox" data-rdone="' + esc(s.id) + '"' + (s.done ? ' checked' : '') + ' style="margin-top:5px; width:18px; height:18px; flex-shrink:0;" />' +
         '<span class="route-step-badge">' + (s.done ? '✓' : (idx + 1)) + '</span>' +
         '<div style="min-width:0; flex:1;">' +
-        '<div class="route-name" style="font-weight:800; font-size:14px;">' + esc(s.name) + '</div>' +
+        '<div class="route-name" style="font-weight:800; font-size:14px;">' + esc(s.name) + ((typeof s.lat === 'number' && typeof s.lng === 'number') ? ' <span style="font-size:10px; font-weight:700; color:#166534; background:#dcfce7; padding:1px 5px; border-radius:999px;">좌표✓</span>' : '') + '</div>' +
         '<div style="font-size:12px; color:#475569; word-break:break-word;">📍 ' + esc(cleanAddr(s.address)) + '</div>' +
         (s.phone ? '<div style="font-size:12px; color:#475569;">📱 ' + esc(s.phone) + '</div>' : '') +
         (s.memo ? '<div style="font-size:12px; color:#1e40af;">📝 ' + esc(s.memo) + '</div>' : '') +
@@ -2759,6 +3012,7 @@
     });
 
     // Delivery Route
+    document.getElementById('btnRouteOptimize').addEventListener('click', optimizeRouteOrder);
     document.getElementById('routeCardFilter').addEventListener('input', function () {
       state.routeCardFilter = this.value;
       renderRouteCardPicker();
@@ -2840,6 +3094,8 @@
     parseBatchRouteText: parseBatchRouteText,
     addRouteStops: addRouteStops,
     getRouteStops: function () { return state.routeStops.slice(); },
+    buildNaverMultiUrl: buildNaverMultiUrl,
+    buildKakaoMultiUrl: buildKakaoMultiUrl,
     safeStorageGet: safeStorageGet,
     safeStorageSet: safeStorageSet
   };

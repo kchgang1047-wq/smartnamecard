@@ -1,8 +1,12 @@
-const CACHE_NAME = 'smart-bizcard-v2-8';
+const CACHE_NAME = 'smart-bizcard-v2-10';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './favicon.ico',
+  './favicon-16.png',
+  './favicon-32.png',
+  './icon.svg',
   './icon-192.png',
   './icon-512.png',
   './icon-512-maskable.png',
