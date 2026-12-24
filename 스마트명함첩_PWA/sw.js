@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smart-bizcard-v2-10';
+const CACHE_NAME = 'smart-bizcard-v2-11';
 const CORE_ASSETS = [
   './',
   './index.html',

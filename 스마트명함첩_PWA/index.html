@@ -1365,6 +1365,7 @@
     };
     if (typeof raw.lat === 'number' && typeof raw.lng === 'number' && isFinite(raw.lat) && isFinite(raw.lng)) {
       st.lat = raw.lat; st.lng = raw.lng;
+      st.approx = Boolean(raw.approx);
     }
     return st;
   }
@@ -1538,35 +1539,109 @@
     p.push('by=car');
     return 'kakaomap://route?' + p.join('&');
   }
+  // Built-in Korean district/city fallback coordinates (ensures nearest-sort works even without Kakao API key)
+  var KR_REGIONS = [
+    ['강남구',37.5172,127.0473],['서초구',37.4837,127.0324],['송파구',37.5145,127.1059],['강동구',37.5301,127.1238],
+    ['마포구',37.5663,126.9019],['용산구',37.5326,126.9905],['성동구',37.5633,127.0371],['광진구',37.5385,127.0823],
+    ['종로구',37.5730,126.9794],['중구',37.5641,126.9979],['영등포구',37.5264,126.8963],['구로구',37.4954,126.8874],
+    ['금천구',37.4569,126.8955],['관악구',37.4784,126.9516],['동작구',37.5124,126.9393],['강서구',37.5509,126.8495],
+    ['양천구',37.5169,126.8665],['은평구',37.6027,126.9291],['서대문구',37.5791,126.9368],['노원구',37.6542,127.0568],
+    ['도봉구',37.6688,127.0471],['강북구',37.6396,127.0257],['성북구',37.5894,127.0167],['동대문구',37.5744,127.0396],['중랑구',37.6063,127.0926],
+    ['분당구',37.3827,127.1189],['수정구',37.4504,127.1456],['중원구',37.4307,127.1370],['성남시',37.4200,127.1267],
+    ['영통구',37.2596,127.0465],['팔달구',37.2820,127.0200],['권선구',37.2576,126.9719],['장안구',37.3040,127.0104],['수원시',37.2636,127.0286],
+    ['기흥구',37.2804,127.1147],['수지구',37.3221,127.0978],['처인구',37.2343,127.2014],['용인시',37.2411,127.1776],
+    ['일산동구',37.6588,126.7749],['일산서구',37.6752,126.7506],['덕양구',37.6375,126.8321],['고양시',37.6584,126.8320],
+    ['단원구',37.3186,126.8126],['상록구',37.3010,126.8465],['안산시',37.3219,126.8309],
+    ['동안구',37.3925,126.9511],['만안구',37.3867,126.9324],['안양시',37.3943,126.9568],
+    ['광주시',37.4292,127.2550],['하남시',37.5393,127.2148],['화성시',37.1995,126.8312],['동탄',37.2008,127.0736],
+    ['평택시',36.9921,127.1129],['부천시',37.5034,126.7660],['시흥시',37.3800,126.8029],['김포시',37.6152,126.7156],
+    ['파주시',37.7599,126.7802],['의정부시',37.7381,127.0337],['남양주시',37.6360,127.2165],['구리시',37.5943,127.1296],
+    ['오산시',37.1498,127.0772],['군포시',37.3617,126.9352],['의왕시',37.3449,126.9683],['과천시',37.4292,126.9876],
+    ['광명시',37.4786,126.8644],['이천시',37.2720,127.4350],['안성시',37.0080,127.2798],['여주시',37.2983,127.6370],
+    ['포천시',37.8949,127.2003],['양주시',37.7853,127.0458],['동두천시',37.9035,127.0605],['양평군',37.4917,127.4876],['가평군',37.8315,127.5096],['연천군',38.0966,127.0750],
+    ['남동구',37.4473,126.7315],['부평구',37.5070,126.7219],['연수구',37.4102,126.6783],['미추홀구',37.4636,126.6503],['계양구',37.5374,126.7378],['인천',37.4563,126.7052],
+    ['해운대구',35.1631,129.1635],['부산진구',35.1628,129.0531],['사상구',35.1526,128.9912],['사하구',35.1045,128.9748],['부산',35.1796,129.0756],
+    ['수성구',35.8581,128.6306],['달서구',35.8299,128.5327],['달성군',35.7747,128.4314],['대구',35.8714,128.6014],
+    ['유성구',36.3623,127.3561],['대전',36.3504,127.3845],
+    ['광주광역시',35.1595,126.8526],['광산구',35.1395,126.7937],['울산',35.5384,129.3114],['세종',36.4801,127.2890],
+    ['천안시',36.8151,127.1139],['아산시',36.7898,127.0018],['당진시',36.8899,126.6459],['서산시',36.7845,126.4503],
+    ['청주시',36.6424,127.4890],['충주시',36.9910,127.9259],['음성군',36.9403,127.6905],['진천군',36.8554,127.4355],
+    ['원주시',37.3422,127.9202],['춘천시',37.8813,127.7298],['강릉시',37.7519,128.8761],
+    ['전주시',35.8242,127.1480],['군산시',35.9677,126.7366],['익산시',35.9483,126.9576],['여수시',34.7604,127.6622],['순천시',34.9506,127.4872],['목포시',34.8118,126.3922],
+    ['창원시',35.2279,128.6811],['김해시',35.2285,128.8894],['양산시',35.3350,129.0372],['진주시',35.1800,128.1076],['구미시',36.1195,128.3446],['포항시',36.0190,129.3435],['경주시',35.8562,129.2247],['경산시',35.8251,128.7415],['칠곡군',35.9956,128.4017],
+    ['제주시',33.4996,126.5312],['서귀포시',33.2541,126.5601],
+    ['서울',37.5665,126.9780],['경기',37.2752,127.0095]
+  ];
+  function lookupKoreaRegionCoord(addr) {
+    var a = cleanAddr(addr);
+    if (!a) return null;
+    // Handle 광주광역시 vs 경기도 광주시 carefully
+    if (/광주광역시|전남\s*광주/.test(a)) return { lat: 35.1595, lng: 126.8526, approx: true };
+    for (var i = 0; i < KR_REGIONS.length; i++) {
+      if (a.indexOf(KR_REGIONS[i][0]) >= 0) {
+        return { lat: KR_REGIONS[i][1], lng: KR_REGIONS[i][2], approx: true };
+      }
+    }
+    return null;
+  }
+  function buildClientAddrQueries(addr) {
+    var base = cleanAddr(addr);
+    if (!base) return [];
+    var noParen = base.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+    var noFloor = noParen.replace(/\b\d+\s*(층|호|동)\b.*$/g, '').replace(/,\s*.*$/, '').replace(/\s+/g, ' ').trim();
+    var roadOnly = noFloor.replace(/([가-힣0-9]+(?:대로|로|길))\s*\d+(?:-\d+)?.*$/, '$1').trim();
+    var out = [], seen = {};
+    [base, noFloor, roadOnly].forEach(function (q, idx) {
+      if (q && q.length >= 2 && !seen[q]) { seen[q] = 1; out.push({ q: q, approx: idx >= 2 }); }
+    });
+    return out;
+  }
   function geocodeSingleOsmClient(addr) {
-    var q = cleanAddr(addr).replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
-    if (!q || typeof fetch !== 'function') return Promise.resolve(null);
-    return fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kr&q=' + encodeURIComponent(q))
-      .then(function (r) { return r.ok ? r.json() : []; })
-      .then(function (arr) {
-        if (Array.isArray(arr) && arr.length && arr[0].lat && arr[0].lon) {
-          return { lat: parseFloat(arr[0].lat), lng: parseFloat(arr[0].lon) };
-        }
-        return null;
-      }).catch(function () { return null; });
+    var qs = buildClientAddrQueries(addr);
+    if (!qs.length || typeof fetch !== 'function') return Promise.resolve(lookupKoreaRegionCoord(addr));
+    var idx = 0;
+    function step() {
+      if (idx >= qs.length) return Promise.resolve(lookupKoreaRegionCoord(addr));
+      var item = qs[idx++];
+      return fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kr&q=' + encodeURIComponent(item.q))
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (arr) {
+          if (Array.isArray(arr) && arr.length && arr[0].lat && arr[0].lon) {
+            return { lat: parseFloat(arr[0].lat), lng: parseFloat(arr[0].lon), approx: item.approx };
+          }
+          return step();
+        }).catch(function () { return step(); });
+    }
+    return step();
   }
   function ensureStopsGeocoded(stops) {
-    var missing = (stops || []).filter(function (s) { return !(typeof s.lat === 'number' && typeof s.lng === 'number'); });
-    if (!missing.length) return Promise.resolve({ ok: true, failed: [] });
-    setRouteMultiStatus('주소 ' + missing.length + '곳을 위도·경도 좌표로 변환 중...', '');
+    var missing = (stops || []).filter(function (s) { return !(typeof s.lat === 'number' && typeof s.lng === 'number') || s.approx; });
+    if (!missing.length) return Promise.resolve({ ok: true, failed: [], hasApprox: false });
+    setRouteMultiStatus('주소 ' + missing.length + '곳의 위치를 확인하는 중...', '');
     var canServer = window.location && (window.location.protocol === 'https:' || window.location.protocol === 'http:') && typeof fetch === 'function';
+    var applyRegionFallback = function (list) {
+      var failed = [];
+      list.forEach(function (st) {
+        if (typeof st.lat === 'number' && typeof st.lng === 'number') return;
+        var rg = lookupKoreaRegionCoord(st.address);
+        if (rg) { st.lat = rg.lat; st.lng = rg.lng; st.approx = true; }
+        else failed.push(st);
+      });
+      return failed;
+    };
     var runClientFallback = function () {
-      var idx = 0, failed = [];
+      var idx = 0;
       function next() {
         if (idx >= missing.length) {
+          var failed = applyRegionFallback(missing);
           saveRouteStops(); renderRoute();
-          return Promise.resolve({ ok: failed.length === 0, failed: failed });
+          return Promise.resolve({ ok: failed.length === 0, failed: failed, hasApprox: stops.some(function (s) { return s.approx; }) });
         }
         var st = missing[idx++];
-        setRouteMultiStatus('좌표 변환 중 (' + idx + '/' + missing.length + '): ' + st.name, '');
+        if (typeof st.lat === 'number' && typeof st.lng === 'number' && st.approx) return next();
+        setRouteMultiStatus('위치 확인 중 (' + idx + '/' + missing.length + '): ' + st.name, '');
         return geocodeSingleOsmClient(st.address).then(function (pt) {
-          if (pt && isFinite(pt.lat) && isFinite(pt.lng)) { st.lat = pt.lat; st.lng = pt.lng; }
-          else failed.push(st);
+          if (pt && isFinite(pt.lat) && isFinite(pt.lng)) { st.lat = pt.lat; st.lng = pt.lng; st.approx = Boolean(pt.approx); }
           return next();
         });
       }
@@ -1582,17 +1657,15 @@
       return res.json();
     }).then(function (body) {
       if (!body || !body.ok || !Array.isArray(body.results)) throw new Error('bad_response');
-      var failed = [];
       for (var i = 0; i < missing.length; i++) {
         var r = body.results[i];
         if (r && r.ok && typeof r.lat === 'number' && typeof r.lng === 'number') {
-          missing[i].lat = r.lat; missing[i].lng = r.lng;
-        } else {
-          failed.push(missing[i]);
+          missing[i].lat = r.lat; missing[i].lng = r.lng; missing[i].approx = !r.exact;
         }
       }
+      var failed = applyRegionFallback(missing);
       saveRouteStops(); renderRoute();
-      return { ok: failed.length === 0, failed: failed, kakaoEnabled: Boolean(body.kakaoEnabled) };
+      return { ok: failed.length === 0, failed: failed, kakaoEnabled: Boolean(body.kakaoEnabled), hasApprox: stops.some(function (s) { return s.approx; }) };
     }).catch(function () {
       return runClientFallback();
     });
@@ -1601,7 +1674,8 @@
     var remaining = state.routeStops.filter(function (s) { return !s.done; });
     var startIdx = chunkIndex * 6;
     var chunk = remaining.slice(startIdx, startIdx + 6);
-    if (!chunk.length) { showToast('길찾기할 납품지가 없습니다.'); return; }
+    if (!chunk.length) { showToast('길찾기할 납품지가 없습니다.'); return Promise.resolve(); }
+    var gpsPromise = getCurrentGpsPos(4000);
     return ensureStopsGeocoded(chunk).then(function (geo) {
       var valid = chunk.filter(function (s) { return typeof s.lat === 'number' && typeof s.lng === 'number'; });
       if (!valid.length) {
@@ -1612,11 +1686,13 @@
       }
       if (geo.failed && geo.failed.length) {
         var fn = geo.failed.map(function (s) { return s.name; }).join(', ');
-        setRouteMultiStatus('⚠️ 일부 주소(' + fn + ')는 좌표를 못 찾아 제외하고 ' + valid.length + '곳으로 길찾기를 엽니다.', 'err');
+        setRouteMultiStatus('⚠️ 일부 주소(' + fn + ')는 제외하고 ' + valid.length + '곳으로 길찾기를 엽니다.', 'err');
+      } else if (geo.hasApprox) {
+        setRouteMultiStatus('⚠️ ' + valid.length + '곳 열기 완료 (일부 도로/지역 근사 좌표 — 정확한 건물 안내를 원하시면 Netlify에 KAKAO_REST_API_KEY 추가 권장)', 'ok');
       } else {
-        setRouteMultiStatus('✅ ' + valid.length + '곳 좌표 준비 완료! ' + (provider === 'naver' ? '네이버 지도' : '카카오맵') + ' 앱을 엽니다...', 'ok');
+        setRouteMultiStatus('✅ ' + valid.length + '곳 정확한 좌표 준비 완료! ' + (provider === 'naver' ? '네이버 지도' : '카카오맵') + ' 앱을 엽니다...', 'ok');
       }
-      return getCurrentGpsPos(2200).then(function (gps) {
+      return gpsPromise.then(function (gps) {
         var url = provider === 'naver' ? buildNaverMultiUrl(valid, gps) : buildKakaoMultiUrl(valid, gps);
         if (!url) return;
         window.location.href = url;
@@ -1625,15 +1701,19 @@
   }
   function optimizeRouteOrder() {
     var remaining = state.routeStops.filter(function (s) { return !s.done; });
-    if (remaining.length < 2) { showToast('정렬할 미완료 납품지가 2곳 이상 필요합니다.'); return; }
+    if (remaining.length < 2) { showToast('정렬할 미완료 납품지가 2곳 이상 필요합니다.'); return Promise.resolve(); }
+    var btn = document.getElementById('btnRouteOptimize');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ 정렬 중...'; }
+    var gpsPromise = getCurrentGpsPos(5500);
     return ensureStopsGeocoded(remaining).then(function (geo) {
       var withCoord = remaining.filter(function (s) { return typeof s.lat === 'number' && typeof s.lng === 'number'; });
       var noCoord = remaining.filter(function (s) { return !(typeof s.lat === 'number' && typeof s.lng === 'number'); });
       if (withCoord.length < 2) {
-        setRouteMultiStatus('❌ 좌표를 찾은 납품지가 2곳 미만이라 자동 정렬할 수 없습니다. 도로명 주소를 확인해 주세요.', 'err');
+        setRouteMultiStatus('❌ 위치를 확인할 수 있는 주소가 2곳 미만입니다. 주소에 시·구/도로명을 포함해 주세요.', 'err');
+        showToast('주소를 확인해 주세요.');
         return;
       }
-      return getCurrentGpsPos(2500).then(function (gps) {
+      return gpsPromise.then(function (gps) {
         var pool = withCoord.slice();
         var ordered = [];
         var curLat = gps ? gps.lat : pool[0].lat;
@@ -1655,11 +1735,16 @@
         state.routeStops = doneList.concat(ordered).concat(noCoord);
         saveRouteStops();
         renderRoute();
-        var baseMsg = (gps ? '현재 위치 기준 ' : '첫 번째 납품지 기준 ') + ordered.length + '곳을 가까운 순으로 정렬했습니다 (직선 합계 약 ' + totalKm.toFixed(1) + 'km).';
-        if (noCoord.length) baseMsg += ' (좌표 미확인 ' + noCoord.length + '곳은 맨 뒤 배치)';
+        var baseMsg = (gps ? '현재 위치 기준 ' : '1번 납품지 기준 ') + ordered.length + '곳을 가까운 순으로 정렬했습니다 (직선 합계 약 ' + totalKm.toFixed(1) + 'km).';
+        if (geo.hasApprox) baseMsg += ' (일부 지역 근사 좌표 사용)';
+        if (noCoord.length) baseMsg += ' (위치 미확인 ' + noCoord.length + '곳 맨 뒤 배치)';
         setRouteMultiStatus('✅ ' + baseMsg, 'ok');
         showToast('가까운 순으로 동선 정렬 완료!');
       });
+    }).catch(function (e) {
+      setRouteMultiStatus('❌ 정렬 오류: ' + (e && e.message ? e.message : '다시 시도해 주세요.'), 'err');
+    }).then(function () {
+      if (btn) { btn.disabled = false; btn.textContent = '🧭 가까운 순 정렬'; }
     });
   }
   function renderRouteCardPicker() {
@@ -1804,7 +1889,7 @@
         '<input type="checkbox" data-rdone="' + esc(s.id) + '"' + (s.done ? ' checked' : '') + ' style="margin-top:5px; width:18px; height:18px; flex-shrink:0;" />' +
         '<span class="route-step-badge">' + (s.done ? '✓' : (idx + 1)) + '</span>' +
         '<div style="min-width:0; flex:1;">' +
-        '<div class="route-name" style="font-weight:800; font-size:14px;">' + esc(s.name) + ((typeof s.lat === 'number' && typeof s.lng === 'number') ? ' <span style="font-size:10px; font-weight:700; color:#166534; background:#dcfce7; padding:1px 5px; border-radius:999px;">좌표✓</span>' : '') + '</div>' +
+        '<div class="route-name" style="font-weight:800; font-size:14px;">' + esc(s.name) + ((typeof s.lat === 'number' && typeof s.lng === 'number') ? (s.approx ? ' <span style="font-size:10px; font-weight:700; color:#92400e; background:#fef3c7; padding:1px 5px; border-radius:999px;">지역근사</span>' : ' <span style="font-size:10px; font-weight:700; color:#166534; background:#dcfce7; padding:1px 5px; border-radius:999px;">좌표✓</span>') : '') + '</div>' +
         '<div style="font-size:12px; color:#475569; word-break:break-word;">📍 ' + esc(cleanAddr(s.address)) + '</div>' +
         (s.phone ? '<div style="font-size:12px; color:#475569;">📱 ' + esc(s.phone) + '</div>' : '') +
         (s.memo ? '<div style="font-size:12px; color:#1e40af;">📝 ' + esc(s.memo) + '</div>' : '') +
